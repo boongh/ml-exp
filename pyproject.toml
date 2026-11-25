@@ -25,3 +25,4 @@ torch = { index = "amd-rocm" }
 [[tool.uv.index]]
 name = "amd-rocm"
 url = "https://stable.repo.amd.com/rocm/whl-next/"
+
