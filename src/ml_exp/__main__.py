@@ -1,10 +1,10 @@
-"""Run the parameter-matched Transformer/RNN experiment."""
+"""Run the sequential and parallel RNN benchmark."""
 
-from .pararnn_impl.pararnn import resolve_h
+from .pararnn_impl.parallel_bench import solver_bench
 
 
 def main():
-    resolve_h()
+    solver_bench()
 
 
 if __name__ == "__main__":
