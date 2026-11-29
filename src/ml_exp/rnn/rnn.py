@@ -8,7 +8,6 @@ from torch.nn import Module
 
 from ml_exp.experiments.base_experimental import (
     BaseExperimentalModel,
-    ParameterBreakdown,
     VarEnum,
 )
 

@@ -17,7 +17,7 @@ device_name = "cuda" if torch.cuda.is_available() else "cpu"
 state_size = 5
 input_size = 5
 seq_len = 2**12
-max_iter = 5
+max_iter = 7
 
 alpha = torch.tensor([1.0 / math.e], device=device_name)
 W_h = torch.nn.Parameter(torch.randn(state_size, device=device_name) * 0.1)
@@ -29,7 +29,7 @@ def RNN_F(h, x) -> Tensor:
     return (1 - alpha) * h + alpha * tanh(W_h * h + W_x(x) + b)
 
 
-def RNN_linearize(h, x):
+def RNN_linearize(h, x) -> tuple[Tensor, Tensor]:
     """Evaluate the recurrence and its analytic Jacobian diagonal together."""
     t = tanh(W_h * h + W_x(x) + b)
     f = (1 - alpha) * h + alpha * t
