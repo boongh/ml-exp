@@ -383,6 +383,8 @@ def train(run):
         )
         synchronize(device)
         seconds = time.perf_counter() - start
+        total_new_tokens = sum(o["new_tokens"] for o in outputs)
+        tokens_per_second = total_new_tokens / seconds if seconds > 0 else 0.0
         (run_directory / f"{stage}_generations.json").write_text(
             json.dumps(outputs, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
@@ -397,8 +399,23 @@ def train(run):
                 ),
             }
         )
-        update_summary({f"{stage}_generation_seconds": seconds})
-        log({"training_step": completed_steps, f"generation/{stage}_seconds": seconds})
+        update_summary(
+            {
+                f"{stage}_generation_seconds": seconds,
+                f"{stage}_generation_tokens_per_second": tokens_per_second,
+            }
+        )
+        log(
+            {
+                "training_step": completed_steps,
+                f"generation/{stage}_seconds": seconds,
+                f"generation/{stage}_tokens_per_second": tokens_per_second,
+            }
+        )
+        print(
+            f"{stage} generation: {total_new_tokens} tokens in {seconds:.2f}s "
+            f"({tokens_per_second:.1f} tok/s)"
+        )
         for output in outputs:
             print(
                 f"{stage} prompt: {output['prompt']}\nGeneration: {output['generation']}"
