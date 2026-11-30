@@ -38,6 +38,9 @@ DEFAULT_CONFIG = {
     "learning_rate": 1e-4,
     "weight_decay": 0.01,
     "seed": 1337,
+    # Untimed steps before training to warm up CUDA/ROCm kernels and PyTorch's
+    # caching memory allocator without mutating initial weights or RNG state.
+    "warmup_steps": 5,
     # Tokens = optimizer_steps * batch_size * block_size.
     # Reference budget: 10,000 * 16 * 48 = 7,680,000 predicted tokens.
     "training_tokens": 10_000 * 16 * 48,
@@ -84,11 +87,65 @@ def model_loss(model, x, y):
     return loss
 
 
+def warmup_model(model, dataset, config, device):
+    """Warm up PyTorch's caching allocator and kernels without mutating weights."""
+    warmup_steps = config.get("warmup_steps", 0)
+    if warmup_steps <= 0:
+        return 0.0
+
+    was_training = model.training
+    cuda_devices = (
+        [device.index if device.index is not None else torch.cuda.current_device()]
+        if device.type == "cuda"
+        else []
+    )
+    # Keep the weight snapshot on CPU so it does not inflate GPU memory usage.
+    initial_state = {
+        key: tensor.detach().cpu().clone() for key, tensor in model.state_dict().items()
+    }
+    warmup_optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=config["learning_rate"],
+        weight_decay=config["weight_decay"],
+    )
+    warmup_generator = torch.Generator().manual_seed(config["seed"] + 999)
+    tokens_per_step = config["batch_size"] * config["block_size"]
+
+    model.train()
+    synchronize(device)
+    start = time.perf_counter()
+    try:
+        with torch.random.fork_rng(devices=cuda_devices):
+            for _ in range(warmup_steps):
+                x, y = sample_batch(
+                    dataset, "train", config, warmup_generator, device, tokens_per_step
+                )
+                warmup_optimizer.zero_grad(set_to_none=True)
+                loss = model_loss(model, x, y)
+                loss.backward()
+                warmup_optimizer.step()
+        synchronize(device)
+        warmup_seconds = time.perf_counter() - start
+    finally:
+        # Restore exact initial weights and clear grads without calling
+        # empty_cache(), so freed blocks stay warm in PyTorch's allocator cache.
+        model.load_state_dict(initial_state)
+        model.zero_grad(set_to_none=True)
+        model.train(was_training)
+        del initial_state, warmup_optimizer
+
+    return warmup_seconds
+
+
 @torch.no_grad()
 def generate_eval_outputs(model, dataset, prompts, max_new_tokens, seed):
     """Return continuations only; preserve model mode and training RNG states."""
     device = next(model.parameters()).device
-    cuda_devices = [device.index] if device.type == "cuda" else []
+    cuda_devices = (
+        [device.index if device.index is not None else torch.cuda.current_device()]
+        if device.type == "cuda"
+        else []
+    )
     was_training = model.training
     model.eval()
     outputs = []
@@ -182,6 +239,13 @@ def train(run):
             or config[key] < 1
         ):
             raise ValueError(f"{key} must be a positive integer")
+    warmup_steps = config.get("warmup_steps", 0)
+    if (
+        isinstance(warmup_steps, bool)
+        or not isinstance(warmup_steps, int)
+        or warmup_steps < 0
+    ):
+        raise ValueError("warmup_steps must be a nonnegative integer")
     if not 0 < config["train_fraction"] < 1:
         raise ValueError("train_fraction must be in (0, 1)")
     if config["learning_rate"] <= 0:
@@ -259,15 +323,22 @@ def train(run):
         f"{config['arch']} state={config['state_size']} hidden={config['hidden_size']} "
         f"layers={config['layer_count']} block={config['block_size']} "
         f"parameters={metadata['parameter_count']:,} "
-        f"steps={step_count:,} tokens={config['training_tokens']:,} on {device}"
+        f"steps={step_count:,} warmup={warmup_steps} "
+        f"tokens={config['training_tokens']:,} on {device}"
     )
     print(f"Saving metrics to {run_directory}")
 
     if device.type == "cuda":
         torch.cuda.empty_cache()
-        # Include model placement, optimizer, training AND evaluation in peaks.
-        torch.cuda.reset_peak_memory_stats(device)
     model = model.to(device)
+    warmup_seconds = warmup_model(model, dataset, config, device)
+    update_summary({"warmup_seconds": warmup_seconds})
+    if warmup_steps > 0:
+        print(f"Warmup finished ({warmup_steps} steps in {warmup_seconds:.2f}s)")
+    if device.type == "cuda":
+        # Reset after warmup (without empty_cache) so peaks cover training & eval
+        # on the already-warmed caching allocator.
+        torch.cuda.reset_peak_memory_stats(device)
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=config["learning_rate"],

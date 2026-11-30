@@ -5,7 +5,7 @@ import time
 import torch
 
 from .data import Dataset
-from .experiments.pararnn_vs_seqrnn import MODELS, model_loss
+from .experiments.pararnn_vs_seqrnn import MODELS, model_loss, warmup_model
 from .experiments.transformer_vs_rnn import (
     format_duration,
     sample_batch,
@@ -23,6 +23,7 @@ CONFIG = {
     "learning_rate": 1e-4,
     "weight_decay": 0.01,
     "seed": 1337,
+    "warmup_steps": 5,
     "epochs": 5000,
     "log_interval": 100,
     "data_source": "./data/data.txt",
@@ -35,10 +36,10 @@ def benchmark_model(name, model_cls, dataset, device, config):
     generator = torch.Generator().manual_seed(config["seed"])
     tokens_per_step = config["batch_size"] * config["block_size"]
     epochs = config["epochs"]
+    warmup_steps = config["warmup_steps"]
 
     if device.type == "cuda":
         torch.cuda.empty_cache()
-        torch.cuda.reset_peak_memory_stats(device)
 
     model = model_cls(
         config["state_size"],
@@ -47,19 +48,29 @@ def benchmark_model(name, model_cls, dataset, device, config):
         hidden_size=config["hidden_size"],
         vocab_embedding_size=config["vocab_embedding_size"],
     ).to(device)
+
+    param_count = model.count_parameters()["total"]
+    print(
+        f"\n=== {name} ({model_cls.__name__}) | params={param_count:,} | "
+        f"batch={config['batch_size']} block={config['block_size']} | "
+        f"warmup={warmup_steps} epochs={epochs:,} on {device} ==="
+    )
+
+    warmup_seconds = warmup_model(model, dataset, config, device)
+    if warmup_steps > 0:
+        print(
+            f"[{name}] warmup finished ({warmup_steps} steps in {warmup_seconds:.2f}s)"
+        )
+
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=config["learning_rate"],
         weight_decay=config["weight_decay"],
     )
     model.train()
-
-    param_count = model.count_parameters()["total"]
-    print(
-        f"\n=== {name} ({model_cls.__name__}) | params={param_count:,} | "
-        f"batch={config['batch_size']} block={config['block_size']} | "
-        f"epochs={epochs:,} on {device} ==="
-    )
 
     synchronize(device)
     start = time.perf_counter()
