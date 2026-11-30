@@ -1,0 +1,66 @@
+# Register: .venv/bin/wandb sweep --project ml-exp 'sweep yaml/pararnn_vs_seqrnn.yaml'
+# Train:    .venv/bin/wandb agent <entity>/ml-exp/<sweep-id>
+# Full grid: 72 runs. No early termination: every run receives the same tokens.
+program: ml_exp
+name: pararnn-vs-seqrnn-leaky-tanh
+method: grid
+
+command:
+    - ${env}
+    - .venv/bin/python
+    - -m
+    - ${program}
+
+metric:
+    name: best_val_loss
+    goal: minimize
+
+parameters:
+    arch:
+        values: [pararnn, seqrnn]
+
+    # Parallel and sequential leaky-tanh RNNs share identical layer shapes
+    # and parameter counts for each configuration.
+    state_size:
+        values: [64, 128, 256]
+    hidden_size:
+        value: 128
+    vocab_embedding_size:
+        value: 128
+    layer_count:
+        value: 6
+
+    batch_size:
+        value: 16
+    block_size:
+        values: [48, 128, 256, 512]
+    learning_rate:
+        values: [0.0001, 0.0003, 0.001]
+
+    seed:
+        value: 1337
+    weight_decay:
+        value: 0.01
+    # tokens = 10,000 reference steps * 16 reference batch * 48 reference block.
+    # Inverse: optimizer steps = ceil(tokens / (batch_size * block_size)).
+    # Extra final-batch targets are masked if this inverse is not an integer.
+    training_tokens:
+        value: 7680000
+    # 50 mid/end evaluations at the same token milestones for this grid.
+    eval_every_tokens:
+        value: 153600
+    # Fixed tokens per split, independent of batch/block shape (incl. train-loss
+    # estimation). Evaluation sampling is repeatable and separate from training.
+    eval_tokens_per_split:
+        value: 12288
+    memory_log_interval:
+        value: 10
+
+    train_fraction:
+        value: 0.9
+    data_source:
+        value: ./data/data.txt
+    device:
+        value: auto
+    output_dir:
+        value: ./data/training_log

@@ -9,6 +9,7 @@ from torch.func import vmap
 from ml_exp.experiments.base_experimental import BaseExperimentalModel
 from ml_exp.pararnn_impl.linearizer import LeakyTanhLinearize
 from ml_exp.pararnn_impl.scan import parallel_linear_scan, solve_h_para
+from ml_exp.pararnn_impl.sequential_solver import solve_h_seq
 from ml_exp.rnn.rnn import RNN
 
 
@@ -80,6 +81,8 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         layer_count: int = 1,
         hidden_size: int = 4,
         vocab_embedding_size: int = 4,
+        max_iter: int = 5,
+        min_delta_iter: int = 2,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -100,6 +103,35 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
 
         self.lm_head = torch.nn.Linear(self.hidden_size, self.vocab_size, bias=False)
 
+        self.max_iter = max_iter
+        self.min_delta_iter = min_delta_iter
+
+    def _run_layers(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
+        # x size is (batch, seq)
+        # state size is (batch, layer_count, state_size)
+        projected_x = self.embedder_proj(x).transpose(0, 1)
+        # size is (batch, seq, vocab_embedding_size)
+        state = state.transpose(0, 1)  # (layer_count, batch, state_size)
+
+        final_state = []
+        for layeri, layer_h0 in enumerate(self.linearize):
+            state_layer = state[layeri]  # size is (batch, state_size)
+            layer_h = solve_h_para(
+                state_layer,
+                projected_x,
+                layer_h0,
+                min_delta=self.min_delta_iter,
+                max_iter=self.max_iter,
+            )
+            # layer_h size is (batch, seq, state_size)
+            projected_x = self.mlp(layer_h)
+            final_state.append(layer_h[:, -1, :])
+
+        projected_x = projected_x.transpose(0, 1)
+        final_state = torch.stack(final_state).transpose(0, 1)
+        # (batch, layer_count, state_size)
+        return projected_x, final_state
+
     def _do_forward(
         self, x: Tensor, state: Tensor, targets: Tensor | None
     ) -> tuple[Tensor, Tensor, Tensor | None]:
@@ -107,21 +139,7 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         # state size is (batch, layer_count, state_size)
         # targets size is (batch, seq, vocab_embedding_size)
 
-        projected_x = self.embedder_proj(x)
-        # size is (batch, seq, vocab_embedding_size)
-        state = state.transpose(0, 1)  # (layer_count, batch, state_size)
-
-        final_state = []
-        for layeri, layer_h0 in enumerate(self.linearize):
-            state_layer = state[layeri]  # size is (batch, state_size)
-            layer_h = vmap(solve_h_para, in_dims=(0, 0, None))(
-                state_layer, projected_x, layer_h0
-            )
-            # layer_h size is (batch, seq, state_size)
-            projected_x = self.mlp(layer_h)
-            final_state.append(layer_h[:, -1, :])
-
-        final_state = torch.stack(final_state).transpose(0, 1)
+        projected_x, final_state = self._run_layers(x, state)
         # (batch, layer_count, state_size)
         logitsout = self.lm_head(projected_x)  # (batch, seq, vocab_size)
 
@@ -139,22 +157,7 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         # x size is (batch, seq)
         # state size is (batch, layer_count, state_size)
 
-        projected_x = self.embedder_proj(x)
-        # size is (batch, seq, vocab_embedding_size)
-        state = state.transpose(0, 1)  # (layer_count, batch, state_size)
-
-        final_state = []
-        for layeri, layer_h0 in enumerate(self.linearize):
-            state_layer = state[layeri]  # size is (batch, state_size)
-            layer_h = vmap(solve_h_para, in_dims=(0, 0, None))(
-                state_layer, projected_x, layer_h0
-            )
-            # layer_h size is (batch, seq, state_size)
-            projected_x = self.mlp(layer_h)
-            final_state.append(layer_h[:, -1, :])
-
-        final_state = torch.stack(final_state).transpose(0, 1)
-        # (batch, layer_count, state_size)
+        _, final_state = self._run_layers(x, state)
 
         return final_state
 
@@ -164,3 +167,98 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
     def copy_scaled_to_fixed_p(self, var: ParallelRNNHyperParam, pcount: int) -> Self:
         """Return a new model instance scaled along `var` to match `pcount`."""
         raise NotImplementedError
+
+
+class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
+    """A sequential RNN equivalent to ParallelRNN_Leaky_Tanh."""
+
+    def __init__(
+        self,
+        *args,
+        layer_count: int = 1,
+        hidden_size: int = 4,
+        vocab_embedding_size: int = 4,
+        **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+
+        self.layer_count = layer_count
+        self.hidden_size = hidden_size
+        self.vocab_embedding_size = vocab_embedding_size
+        self.linearize = torch.nn.ModuleList(
+            [
+                LeakyTanhLinearize(self.hidden_size, self.state_size)
+                for _ in range(layer_count)
+            ]
+        )
+
+        self.embedder_proj = torch.nn.Embedding(self.vocab_size, self.hidden_size)
+
+        self.mlp = torch.nn.Linear(self.state_size, self.hidden_size, bias=False)
+
+        self.lm_head = torch.nn.Linear(self.hidden_size, self.vocab_size, bias=False)
+
+    def _solve_layer_seq(
+        self, state_layer: Tensor, projected_x: Tensor, layer: LeakyTanhLinearize
+    ) -> Tensor:
+        # state_layer: (batch, state_size)
+        # projected_x: (batch, seq, hidden_size)
+        w_h = torch.tanh(layer.W_h)
+        alpha = torch.sigmoid(layer.alpha)
+        one_minus_alpha = 1 - alpha
+        x_proj = layer.lin_x(projected_x).transpose(0, 1)  # (seq, batch, state_size)
+
+        def step(h: Tensor, x_t: Tensor) -> Tensor:
+            return one_minus_alpha * h + alpha * torch.tanh(w_h * h + x_t)
+
+        # solve_h_seq returns (seq, batch, state_size)
+        return solve_h_seq(state_layer, x_proj, step).transpose(0, 1)
+
+    def _run_layers(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
+        # x size is (batch, seq)
+        # state size is (batch, layer_count, state_size)
+        projected_x = self.embedder_proj(x)
+        # size is (batch, seq, hidden_size)
+        state = state.transpose(0, 1)  # (layer_count, batch, state_size)
+
+        final_state = []
+        for layeri, layer in enumerate(self.linearize):
+            assert isinstance(layer, LeakyTanhLinearize)
+            state_layer = state[layeri]  # size is (batch, state_size)
+            layer_h = self._solve_layer_seq(state_layer, projected_x, layer)
+            # layer_h size is (batch, seq, state_size)
+            projected_x = self.mlp(layer_h)
+            final_state.append(
+                layer_h[:, -1, :] if layer_h.shape[1] > 0 else state_layer
+            )
+
+        final_state = torch.stack(final_state).transpose(0, 1)
+        # (batch, layer_count, state_size)
+        return projected_x, final_state
+
+    def _do_forward(
+        self, x: Tensor, state: Tensor, targets: Tensor | None
+    ) -> tuple[Tensor, Tensor, Tensor | None]:
+        projected_x, final_state = self._run_layers(x, state)
+        logitsout = self.lm_head(projected_x)  # (batch, seq, vocab_size)
+
+        if targets is not None:
+            B, T, C = logitsout.shape
+            logits_flat = logitsout.view(B * T, C)
+            targets_flat = targets.view(B * T)
+            loss = F.cross_entropy(logits_flat, targets_flat)
+        else:
+            loss = None
+
+        return logitsout, final_state, loss
+
+    def _state_catch_up(self, x: Tensor, state: Tensor) -> Tensor:
+        _, final_state = self._run_layers(x, state)
+        return final_state
+
+    def copy_scaled_to_fixed_p(self, var: ParallelRNNHyperParam, pcount: int) -> Self:
+        """Return a new model instance scaled along `var` to match `pcount`."""
+        raise NotImplementedError
+
+    def newstate(self, batch: int, device: str) -> Tensor:
+        return torch.zeros(batch, self.layer_count, self.state_size, device=device)
