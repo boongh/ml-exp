@@ -58,6 +58,10 @@ DEFAULT_CONFIG = {
     "output_dir": "./data/training_log",
 }
 
+EVAL_SEED_OFFSET = 100_000
+GENERATION_SEED_OFFSET = 200_000
+WARMUP_SEED_OFFSET = 300_000
+
 
 def build_model(config, vocab_size):
     """Instantiate the parallel or sequential leaky-tanh RNN with matched shapes."""
@@ -112,7 +116,9 @@ def warmup_model(model, dataset, config, device):
         lr=config["learning_rate"],
         weight_decay=config["weight_decay"],
     )
-    warmup_generator = torch.Generator().manual_seed(config["seed"] + 999)
+    warmup_generator = torch.Generator().manual_seed(
+        config["seed"] + WARMUP_SEED_OFFSET
+    )
     tokens_per_step = config["batch_size"] * config["block_size"]
 
     model.train()
@@ -189,7 +195,9 @@ def estimate_loss(model, dataset, config, device):
     metrics = {}
     try:
         for index, split in enumerate(("train", "val")):
-            generator = torch.Generator().manual_seed(config["seed"] + 1 + index)
+            generator = torch.Generator().manual_seed(
+                config["seed"] + EVAL_SEED_OFFSET + index
+            )
             remaining = config["eval_tokens_per_split"]
             weighted_loss = forward_seconds = 0.0
             batches = 0
@@ -243,6 +251,8 @@ def train(run):
             or config[key] < 1
         ):
             raise ValueError(f"{key} must be a positive integer")
+    if isinstance(config["seed"], bool) or not isinstance(config["seed"], int):
+        raise ValueError("seed must be an integer")
     warmup_steps = config.get("warmup_steps", 0)
     if (
         isinstance(warmup_steps, bool)
@@ -387,7 +397,11 @@ def train(run):
         synchronize(device)
         start = time.perf_counter()
         outputs = generate_eval_outputs(
-            model, dataset, prompts, max_new_tokens, seed=config["seed"] + 3
+            model,
+            dataset,
+            prompts,
+            max_new_tokens,
+            seed=config["seed"] + GENERATION_SEED_OFFSET,
         )
         synchronize(device)
         seconds = time.perf_counter() - start
