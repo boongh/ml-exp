@@ -81,6 +81,7 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         layer_count: int = 1,
         hidden_size: int = 4,
         vocab_embedding_size: int = 4,
+        dropout_p: float = 0.1,
         max_iter: int = 5,
         min_delta_iter: int = 2,
         **kwargs,
@@ -106,6 +107,8 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         self.max_iter = max_iter
         self.min_delta_iter = min_delta_iter
 
+        self.dropout = torch.nn.Dropout(p=dropout_p)
+
     def _run_layers(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
         # x size is (batch, seq)
         # state size is (batch, layer_count, state_size)
@@ -124,8 +127,8 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
                 max_iter=self.max_iter,
             )
             # layer_h size is (batch, seq, state_size)
-            projected_x = self.mlp(layer_h)
-            final_state.append(layer_h[:, -1, :])
+            projected_x = self.mlp(self.dropout(layer_h))
+            final_state.append(layer_h[-1])
 
         projected_x = projected_x.transpose(0, 1)
         final_state = torch.stack(final_state).transpose(0, 1)
@@ -178,6 +181,7 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         layer_count: int = 1,
         hidden_size: int = 4,
         vocab_embedding_size: int = 4,
+        dropout_p: float = 0.1,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -197,6 +201,8 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         self.mlp = torch.nn.Linear(self.state_size, self.hidden_size, bias=False)
 
         self.lm_head = torch.nn.Linear(self.hidden_size, self.vocab_size, bias=False)
+
+        self.dropout = torch.nn.Dropout(p=dropout_p)
 
     def _solve_layer_seq(
         self, state_layer: Tensor, projected_x: Tensor, layer: LeakyTanhLinearize
@@ -227,7 +233,7 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
             state_layer = state[layeri]  # size is (batch, state_size)
             layer_h = self._solve_layer_seq(state_layer, projected_x, layer)
             # layer_h size is (batch, seq, state_size)
-            projected_x = self.mlp(layer_h)
+            projected_x = self.mlp(self.dropout(layer_h))
             final_state.append(
                 layer_h[:, -1, :] if layer_h.shape[1] > 0 else state_layer
             )

@@ -21,6 +21,7 @@ CONFIG = {
     "batch_size": 16,
     "block_size": 128,
     "learning_rate": 1e-4,
+    "dropout": 0.1,
     "weight_decay": 0.01,
     "seed": 1337,
     "warmup_steps": 5,
@@ -47,6 +48,7 @@ def benchmark_model(name, model_cls, dataset, device, config):
         layer_count=config["layer_count"],
         hidden_size=config["hidden_size"],
         vocab_embedding_size=config["vocab_embedding_size"],
+        dropout_p=config["dropout"],
     ).to(device)
 
     param_count = model.count_parameters()["total"]

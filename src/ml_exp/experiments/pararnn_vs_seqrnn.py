@@ -36,6 +36,7 @@ DEFAULT_CONFIG = {
     "batch_size": 16,
     "block_size": 128,
     "learning_rate": 1e-4,
+    "dropout": 0.1,
     "weight_decay": 0.01,
     "seed": 1337,
     # Untimed steps before training to warm up CUDA/ROCm kernels and PyTorch's
@@ -69,6 +70,7 @@ def build_model(config, vocab_size):
         layer_count=config["layer_count"],
         hidden_size=config["hidden_size"],
         vocab_embedding_size=config["vocab_embedding_size"],
+        dropout_p=config["dropout"],
     )
     actual = model.count_parameters()["total"]
     return model, {
@@ -77,6 +79,7 @@ def build_model(config, vocab_size):
         "hidden_size": config["hidden_size"],
         "vocab_embedding_size": config["vocab_embedding_size"],
         "layer_count": config["layer_count"],
+        "dropout": config["dropout"],
     }
 
 
@@ -246,8 +249,8 @@ def train(run):
         or warmup_steps < 0
     ):
         raise ValueError("warmup_steps must be a nonnegative integer")
-    if not 0 < config["train_fraction"] < 1:
-        raise ValueError("train_fraction must be in (0, 1)")
+    if not 0 <= config["dropout"] < 1 or not 0 < config["train_fraction"] < 1:
+        raise ValueError("dropout must be in [0, 1) and train_fraction in (0, 1)")
     if config["learning_rate"] <= 0:
         raise ValueError("learning_rate must be positive")
     if config["weight_decay"] < 0:
