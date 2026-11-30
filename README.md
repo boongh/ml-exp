@@ -20,3 +20,10 @@ self-contained notebook. Select a GPU runtime, run the cells in order, and uploa
 
 Clear `SWEEP_PATH` to use the editable manual rank/seed grid, where W&B is optional.
 The final cell downloads metrics, generated text, and checkpoints.
+
+The parameter-matched Transformer/RNN experiment can be run with
+`python -m ml_exp` or `python -m ml_exp.experiments.transformer_vs_rnn`.
+Its reusable `train(run)` function and `DEFAULT_CONFIG` live in
+`ml_exp.experiments.transformer_vs_rnn`; `run` supplies the W&B config and
+logging interface. Register and run the grid using the commands in
+[`sweep yaml/transformer_v_rnn.yaml`](sweep%20yaml/transformer_v_rnn.yaml).
