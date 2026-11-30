@@ -6,6 +6,7 @@ import torch
 
 from .data import Dataset
 from .experiments.pararnn_vs_seqrnn import MODELS, model_loss, warmup_model
+from .experiments.pararnn_vs_seqrnn import main as pararnn_vs_seqrnn_main
 from .experiments.transformer_vs_rnn import (
     format_duration,
     sample_batch,
@@ -148,4 +149,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # main()
+    pararnn_vs_seqrnn_main()
