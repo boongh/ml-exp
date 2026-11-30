@@ -107,7 +107,7 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
 
         self.x_proj = torch.nn.ModuleList(
             [
-                torch.nn.Linear(self.hidden_size, self.hidden_size)
+                torch.nn.Linear(self.hidden_size, self.state_size)
                 for _ in range(layer_count)
             ]
         )
