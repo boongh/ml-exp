@@ -212,29 +212,40 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
             ]
         )
 
+        self.x_proj = torch.nn.ModuleList(
+            [
+                torch.nn.Linear(self.hidden_size, self.state_size)
+                for _ in range(layer_count)
+            ]
+        )
+
         self.embedder_proj = torch.nn.Embedding(self.vocab_size, self.hidden_size)
 
-        self.mlp = torch.nn.Linear(self.state_size, self.hidden_size, bias=False)
+        self.mlp = torch.nn.Linear(self.state_size, self.hidden_size)
 
         self.lm_head = torch.nn.Linear(self.hidden_size, self.vocab_size, bias=False)
 
         self.dropout = torch.nn.Dropout(p=dropout_p)
 
     def _solve_layer_seq(
-        self, state_layer: Tensor, projected_x: Tensor, layer: LeakyTanhLinearize
+        self,
+        state_layer: Tensor,
+        projected_x: Tensor,
+        layer: LeakyTanhLinearize,
+        x_proj: torch.nn.Linear,
     ) -> Tensor:
         # state_layer: (batch, state_size)
         # projected_x: (batch, seq, hidden_size)
         w_h = torch.tanh(layer.W_h)
         alpha = torch.sigmoid(layer.alpha)
         one_minus_alpha = 1 - alpha
-        x_proj = layer.lin_x(projected_x).transpose(0, 1)  # (seq, batch, state_size)
+        x_proj_seq = x_proj(projected_x).transpose(0, 1)  # (seq, batch, state_size)
 
         def step(h: Tensor, x_t: Tensor) -> Tensor:
             return one_minus_alpha * h + alpha * torch.tanh(w_h * h + x_t)
 
         # solve_h_seq returns (seq, batch, state_size)
-        return solve_h_seq(state_layer, x_proj, step).transpose(0, 1)
+        return solve_h_seq(state_layer, x_proj_seq, step).transpose(0, 1)
 
     def _run_layers(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
         # x size is (batch, seq)
@@ -247,7 +258,9 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         for layeri, layer in enumerate(self.linearize):
             assert isinstance(layer, LeakyTanhLinearize)
             state_layer = state[layeri]  # size is (batch, state_size)
-            layer_h = self._solve_layer_seq(state_layer, projected_x, layer)
+            layer_h = self._solve_layer_seq(
+                state_layer, projected_x, layer, self.x_proj[layeri]
+            )
             # layer_h size is (batch, seq, state_size)
             projected_x = projected_x + self.mlp(self.dropout(layer_h))
             final_state.append(

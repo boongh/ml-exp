@@ -42,6 +42,7 @@ DEFAULT_CONFIG = {
     # Untimed steps before training to warm up CUDA/ROCm kernels and PyTorch's
     # caching memory allocator without mutating initial weights or RNG state.
     "warmup_steps": 5,
+    "compile_pararnn": True,
     # Tokens = optimizer_steps * batch_size * block_size.
     # Reference budget: 10,000 * 16 * 48 = 7,680,000 predicted tokens.
     "training_tokens": 10_000 * 16 * 48,
@@ -249,6 +250,10 @@ def train(run):
         or warmup_steps < 0
     ):
         raise ValueError("warmup_steps must be a nonnegative integer")
+    compile_pararnn = config.get("compile_pararnn", True)
+    if not isinstance(compile_pararnn, bool):
+        raise ValueError("compile_pararnn must be a boolean")
+    should_compile = config["arch"] == "pararnn" and compile_pararnn
     if not 0 <= config["dropout"] < 1 or not 0 < config["train_fraction"] < 1:
         raise ValueError("dropout must be in [0, 1) and train_fraction in (0, 1)")
     if config["learning_rate"] <= 0:
@@ -288,6 +293,7 @@ def train(run):
             ),
             "dtype": "torch.float32",
             "optimizer": "AdamW",
+            "compiled": should_compile,
             "vocab_size": dataset.vocab_size,
             "step_count": step_count,
             "tokens_per_step": tokens_per_step,
@@ -326,7 +332,7 @@ def train(run):
         f"{config['arch']} state={config['state_size']} hidden={config['hidden_size']} "
         f"layers={config['layer_count']} block={config['block_size']} "
         f"parameters={metadata['parameter_count']:,} "
-        f"steps={step_count:,} warmup={warmup_steps} "
+        f"steps={step_count:,} warmup={warmup_steps} compiled={should_compile} "
         f"tokens={config['training_tokens']:,} on {device}"
     )
     print(f"Saving metrics to {run_directory}")
@@ -334,6 +340,8 @@ def train(run):
     if device.type == "cuda":
         torch.cuda.empty_cache()
     model = model.to(device)
+    if should_compile:
+        model = torch.compile(model)
     warmup_seconds = warmup_model(model, dataset, config, device)
     update_summary({"warmup_seconds": warmup_seconds})
     if warmup_steps > 0:
