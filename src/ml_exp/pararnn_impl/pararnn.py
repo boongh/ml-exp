@@ -143,7 +143,7 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
             )
             assert isinstance(layer_h, Tensor)
             # layer_h size is (seq, batch, state_size)
-            projected_x = self.mlp(self.dropout(layer_h))
+            projected_x = projected_x + self.mlp(self.dropout(layer_h))
             final_state.append(layer_h[-1] if layer_h.shape[0] > 0 else state_layer)
 
         projected_x = projected_x.transpose(0, 1)
@@ -249,7 +249,7 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
             state_layer = state[layeri]  # size is (batch, state_size)
             layer_h = self._solve_layer_seq(state_layer, projected_x, layer)
             # layer_h size is (batch, seq, state_size)
-            projected_x = self.mlp(self.dropout(layer_h))
+            projected_x = projected_x + self.mlp(self.dropout(layer_h))
             final_state.append(
                 layer_h[:, -1, :] if layer_h.shape[1] > 0 else state_layer
             )

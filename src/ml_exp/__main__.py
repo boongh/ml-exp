@@ -149,5 +149,5 @@ def main():
 
 
 if __name__ == "__main__":
-    # main()
-    pararnn_vs_seqrnn_main()
+    main()
+    # pararnn_vs_seqrnn_main()
