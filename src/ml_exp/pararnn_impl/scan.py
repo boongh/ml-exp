@@ -48,8 +48,8 @@ def solve_h_para(h_0, x, linearize, *, max_iter=5, min_delta=1e-5) -> torch.Tens
         # steps.append(h)
         delta_h = resolve_delta_h(h, x, h_0, linearize)
         h = h + delta_h
-        if delta_h.abs().max() < min_delta:
-            break
+        # if delta_h.abs().max() < min_delta:
+        #     break
 
     # history = torch.stack(steps) if steps else h.new_empty((0, *h.shape))
     return h
