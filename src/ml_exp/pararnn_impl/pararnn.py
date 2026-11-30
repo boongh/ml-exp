@@ -24,10 +24,10 @@ class ParallelRNNHyperParam(Enum):
 
 class ParaSolveFunction(torch.autograd.Function):
     @staticmethod
-    def forward(ctx, h0, x, linearize, max_iter, *params):
+    def forward(ctx, h0, x, linearize, max_iter, min_delta, *params):
         # h0: (B, S), x: (T, B, E)
         # Runs in no_grad -> zero Newton/scan intermediates saved!
-        h = solve_h_para(h0, x, linearize, max_iter=max_iter)
+        h = solve_h_para(h0, x, linearize, max_iter=max_iter, min_delta=min_delta)
 
         ctx.linearize = linearize
         ctx.save_for_backward(h0, x, h, *params)
@@ -37,29 +37,36 @@ class ParaSolveFunction(torch.autograd.Function):
     def backward(ctx, *args):
         h0, x, h, *params = ctx.saved_tensors
         linearize = ctx.linearize
+        grad_h = args[0]
 
-        # 1. Build h_prev = [h0, h[0], ..., h[T-2]]
-        h_prev = torch.cat((h0[None], h[:-1]), dim=0)
+        if h.size(0) == 0:
+            grad_h0 = torch.zeros_like(h0) if ctx.needs_input_grad[0] else None
+            grad_x = torch.zeros_like(x) if ctx.needs_input_grad[1] else None
+            grad_params = [
+                torch.zeros_like(param) if need else None
+                for param, need in zip(params, ctx.needs_input_grad[5:])
+            ]
+            return grad_h0, grad_x, None, None, None, *grad_params
 
-        # 2. Get diagonal Jacobian J[t] = df(h_prev[t], x[t]) / dh_prev[t]
-        with torch.no_grad():
-            _, J = linearize(h_prev, x)
-
-        # 3. Solve reverse recurrence: h_bar[t] = grad_h[t] + J[t+1] * h_bar[t+1]
-        #    Flip time so it becomes a standard forward linear scan!
-        J_next = torch.cat((J[1:], torch.zeros_like(J[:1])), dim=0)
-        h_bar = parallel_linear_scan(
-            J_next.flip(0),
-            args[0].flip(0),
-        ).flip(0)
-
-        # 4. Single local VJP across all T timesteps at once for h0, x, and params
+        # 1. Evaluate f and diagonal Jacobian J once across all T timesteps.
         with torch.enable_grad():
             h0_req = h0.detach().requires_grad_(True)
             x_req = x.detach().requires_grad_(True)
             h_prev_req = torch.cat((h0_req[None], h[:-1].detach()), dim=0)
+            f, J = linearize(h_prev_req, x_req)
 
-            f, _ = linearize(h_prev_req, x_req)
+        # 2. Solve reverse recurrence: h_bar[t] = grad_h[t] + J[t+1] * h_bar[t+1]
+        #    Flip time so it becomes a standard forward linear scan.
+        with torch.no_grad():
+            J_det = J.detach()
+            J_next = torch.cat((J_det[1:], torch.zeros_like(J_det[:1])), dim=0)
+            h_bar = parallel_linear_scan(
+                J_next.flip(0),
+                grad_h.detach().flip(0),
+            ).flip(0)
+
+        # 3. Single local VJP across all T timesteps at once for h0, x, and params.
+        with torch.enable_grad():
             grads = torch.autograd.grad(
                 outputs=f,
                 inputs=(h0_req, x_req, *params),
@@ -68,8 +75,8 @@ class ParaSolveFunction(torch.autograd.Function):
             )
 
         grad_h0, grad_x, *grad_params = grads
-        # Match forward args: (h0, x, linearize, max_iter, *params)
-        return grad_h0, grad_x, None, None, *grad_params
+        # Match forward args: (h0, x, linearize, max_iter, min_delta, *params)
+        return grad_h0, grad_x, None, None, None, *grad_params
 
 
 class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
@@ -98,9 +105,16 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
             ]
         )
 
+        self.x_proj = torch.nn.ModuleList(
+            [
+                torch.nn.Linear(self.hidden_size, self.hidden_size)
+                for _ in range(layer_count)
+            ]
+        )
+
         self.embedder_proj = torch.nn.Embedding(self.vocab_size, self.hidden_size)
 
-        self.mlp = torch.nn.Linear(self.state_size, self.hidden_size, bias=False)
+        self.mlp = torch.nn.Linear(self.state_size, self.hidden_size)
 
         self.lm_head = torch.nn.Linear(self.hidden_size, self.vocab_size, bias=False)
 
@@ -119,16 +133,18 @@ class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         final_state = []
         for layeri, layer_h0 in enumerate(self.linearize):
             state_layer = state[layeri]  # size is (batch, state_size)
-            layer_h = solve_h_para(
+            layer_h = ParaSolveFunction.apply(
                 state_layer,
-                projected_x,
+                self.x_proj[layeri](projected_x),
                 layer_h0,
-                min_delta=self.min_delta_iter,
-                max_iter=self.max_iter,
+                self.max_iter,
+                self.min_delta_iter,
+                *layer_h0.parameters(),
             )
-            # layer_h size is (batch, seq, state_size)
+            assert isinstance(layer_h, Tensor)
+            # layer_h size is (seq, batch, state_size)
             projected_x = self.mlp(self.dropout(layer_h))
-            final_state.append(layer_h[-1])
+            final_state.append(layer_h[-1] if layer_h.shape[0] > 0 else state_layer)
 
         projected_x = projected_x.transpose(0, 1)
         final_state = torch.stack(final_state).transpose(0, 1)

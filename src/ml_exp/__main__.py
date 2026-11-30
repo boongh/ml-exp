@@ -15,14 +15,14 @@ from .experiments.transformer_vs_rnn import (
 )
 
 CONFIG = {
-    "state_size": 128,
-    "hidden_size": 128,
-    "vocab_embedding_size": 128,
-    "layer_count": 6,
-    "batch_size": 16,
-    "block_size": 128,
+    "state_size": 512,
+    "hidden_size": 256,
+    "vocab_embedding_size": 192,
+    "layer_count": 12,
+    "batch_size": 32,
+    "block_size": 256,
     "learning_rate": 1e-4,
-    "dropout": 0.1,
+    "dropout": 0.2,
     "weight_decay": 0.01,
     "seed": 1337,
     "warmup_steps": 5,
