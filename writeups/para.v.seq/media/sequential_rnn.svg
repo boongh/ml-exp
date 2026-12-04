@@ -1,0 +1,1040 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 446" width="920" height="446" role="img" aria-labelledby="seq-title seq-desc">
+  <title id="seq-title">Sequential RNN State Passing Animation</title>
+  <desc id="seq-desc">Animated diagram showing a single hidden state h passing sequentially through 6 input tokens one step at a time while remaining tokens wait.</desc>
+
+  <defs>
+    <linearGradient id="card-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A101F" />
+      <stop offset="100%" stop-color="#11192E" />
+    </linearGradient>
+    <radialGradient id="amber-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBBF24" stop-opacity="0.95" />
+      <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+    </radialGradient>
+    <marker id="arr-head-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#F59E0B" />
+    </marker>
+    <marker id="arr-head-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38BDF8" />
+    </marker>
+    <marker id="arr-head-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34D399" />
+    </marker>
+  </defs>
+
+  <style>
+
+    .bg-title { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; fill: #F8FAFC; letter-spacing: -0.01em; }
+    .bg-sub { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; fill: #94A3B8; }
+    .badge-txt { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 600; fill: #FCD34D; }
+    .row-lbl { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #64748B; letter-spacing: 0.04em; text-transform: uppercase; }
+    .row-sub { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.5px; fill: #64748B; }
+    .cell-fn { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; fill: #E2E8F0; }
+    .cell-st { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.05em; }
+    .tok-lbl { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; font-weight: 700; fill: #7DD3FC; }
+    .tok-sub { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 9px; fill: #64748B; }
+    .h-lbl { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 700; fill: #E2E8F0; }
+    .h-q { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; fill: #475569; }
+    .status-txt { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; fill: #E2E8F0; }
+    .meter-lbl { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 600; fill: #FBBF24; }
+    .legend-txt { font-family: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; fill: #94A3B8; }
+  
+    @keyframes packetMove { 0%, 1.5% { transform: translate(98px, 224px) scale(0.85); opacity: 0; }
+  2.00% { transform: translate(98px, 224px) scale(1); opacity: 1; }
+  5.30% { transform: translate(132px, 224px) scale(1); opacity: 1; }
+  5.90% { transform: translate(142px, 224px) scale(0.4); opacity: 0; }
+  11.20% { transform: translate(218px, 224px) scale(0.4); opacity: 0; }
+  12.00% { transform: translate(226px, 224px) scale(1); opacity: 1; }
+  14.50% { transform: translate(226px, 224px) scale(1); opacity: 1; }
+  17.80% { transform: translate(256px, 224px) scale(1); opacity: 1; }
+  18.40% { transform: translate(266px, 224px) scale(0.4); opacity: 0; }
+  23.70% { transform: translate(342px, 224px) scale(0.4); opacity: 0; }
+  24.50% { transform: translate(350px, 224px) scale(1); opacity: 1; }
+  27.00% { transform: translate(350px, 224px) scale(1); opacity: 1; }
+  30.30% { transform: translate(380px, 224px) scale(1); opacity: 1; }
+  30.90% { transform: translate(390px, 224px) scale(0.4); opacity: 0; }
+  36.20% { transform: translate(466px, 224px) scale(0.4); opacity: 0; }
+  37.00% { transform: translate(474px, 224px) scale(1); opacity: 1; }
+  39.50% { transform: translate(474px, 224px) scale(1); opacity: 1; }
+  42.80% { transform: translate(504px, 224px) scale(1); opacity: 1; }
+  43.40% { transform: translate(514px, 224px) scale(0.4); opacity: 0; }
+  48.70% { transform: translate(590px, 224px) scale(0.4); opacity: 0; }
+  49.50% { transform: translate(598px, 224px) scale(1); opacity: 1; }
+  52.00% { transform: translate(598px, 224px) scale(1); opacity: 1; }
+  55.30% { transform: translate(628px, 224px) scale(1); opacity: 1; }
+  55.90% { transform: translate(638px, 224px) scale(0.4); opacity: 0; }
+  61.20% { transform: translate(714px, 224px) scale(0.4); opacity: 0; }
+  62.00% { transform: translate(722px, 224px) scale(1); opacity: 1; }
+  64.50% { transform: translate(722px, 224px) scale(1); opacity: 1; }
+  67.80% { transform: translate(752px, 224px) scale(1); opacity: 1; }
+  68.40% { transform: translate(762px, 224px) scale(0.4); opacity: 0; }
+  100% { transform: translate(98px, 224px) scale(0.85); opacity: 0; }
+ }
+    .state-packet { animation: packetMove 12s linear infinite; }
+  
+      @keyframes cellBox0 {
+        0%, 5.10% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+        5.60%, 11.40% { fill: #2A1E0C; stroke: #F59E0B; stroke-dasharray: 4 0; opacity: 1; }
+        12.40%, 93.5% { fill: #0C2220; stroke: #10B981; stroke-dasharray: 4 0; opacity: 0.96; }
+        96.5%, 100% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+      }
+      .cell-box-0 { animation: cellBox0 12s linear infinite; }
+
+      @keyframes cellWait0 {
+        0%, 5.10% { opacity: 0.85; }
+        5.60%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.85; }
+      }
+      .cell-wait-0 { animation: cellWait0 12s linear infinite; }
+
+      @keyframes cellRun0 {
+        0%, 5.20% { opacity: 0; }
+        5.60%, 11.40% { opacity: 1; }
+        12.00%, 100% { opacity: 0; }
+      }
+      .cell-run-0 { animation: cellRun0 12s linear infinite; }
+
+      @keyframes cellDone0 {
+        0%, 11.80% { opacity: 0; }
+        12.40%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .cell-done-0 { animation: cellDone0 12s linear infinite; }
+
+      @keyframes carryArr0 {
+        0%, 1.70% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+        2.00%, 6.10% { stroke: #FBBF24; opacity: 1; stroke-width: 2.75; }
+        7.10%, 93.5% { stroke: #10B981; opacity: 0.8; stroke-width: 2; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+      }
+      .carry-arr-0 { animation: carryArr0 12s linear infinite; }
+
+      @keyframes tokBox0 {
+        0%, 5.10% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+        5.60%, 11.40% { fill: #122945; stroke: #38BDF8; opacity: 1; }
+        12.40%, 93.5% { fill: #0E1F35; stroke: #0EA5E9; opacity: 0.85; }
+        96.5%, 100% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+      }
+      .tok-box-0 { animation: tokBox0 12s linear infinite; }
+
+      @keyframes tokArr0 {
+        0%, 5.10% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+        5.60%, 11.40% { stroke: #38BDF8; opacity: 1; stroke-width: 2.5; }
+        12.40%, 93.5% { stroke: #0284C7; opacity: 0.65; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+      }
+      .tok-arr-0 { animation: tokArr0 12s linear infinite; }
+
+      @keyframes emitArr0 {
+        0%, 9.90% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+        10.90%, 13.90% { stroke: #34D399; opacity: 1; stroke-width: 2.5; }
+        14.90%, 93.5% { stroke: #10B981; opacity: 0.7; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+      }
+      .emit-arr-0 { animation: emitArr0 12s linear infinite; }
+
+      @keyframes hOutCard0 {
+        0%, 10.60% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+        11.40%, 14.40% { fill: #122938; stroke: #34D399; stroke-dasharray: 4 0; opacity: 1; }
+        15.40%, 93.5% { fill: #0F1D2E; stroke: #10B981; stroke-dasharray: 4 0; opacity: 1; }
+        96.5%, 100% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+      }
+      .hout-card-0 { animation: hOutCard0 12s linear infinite; }
+
+      @keyframes hOutBars0 {
+        0%, 10.80% { opacity: 0; }
+        11.90%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .hout-bars-0 { animation: hOutBars0 12s linear infinite; }
+
+      @keyframes hOutQ0 {
+        0%, 10.80% { opacity: 0.8; }
+        11.60%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.8; }
+      }
+      .hout-q-0 { animation: hOutQ0 12s linear infinite; }
+
+      @keyframes stepMsg0 {
+        0%, 1.80% { opacity: 0; }
+        2.00%, 14.30% { opacity: 1; }
+        14.50%, 100% { opacity: 0; }
+      }
+      .step-msg-0 { animation: stepMsg0 12s linear infinite; }
+
+      @keyframes slotActive0 {
+        0%, 1.80% { fill: #1E293B; stroke: #334155; }
+        2.00%, 14.30% { fill: #F59E0B; stroke: #FCD34D; }
+        14.50%, 93.5% { fill: #064E3B; stroke: #10B981; }
+        96.5%, 100% { fill: #1E293B; stroke: #334155; }
+      }
+      .slot-0 { animation: slotActive0 12s linear infinite; }
+    
+      @keyframes cellBox1 {
+        0%, 17.60% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+        18.10%, 23.90% { fill: #2A1E0C; stroke: #F59E0B; stroke-dasharray: 4 0; opacity: 1; }
+        24.90%, 93.5% { fill: #0C2220; stroke: #10B981; stroke-dasharray: 4 0; opacity: 0.96; }
+        96.5%, 100% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+      }
+      .cell-box-1 { animation: cellBox1 12s linear infinite; }
+
+      @keyframes cellWait1 {
+        0%, 17.60% { opacity: 0.85; }
+        18.10%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.85; }
+      }
+      .cell-wait-1 { animation: cellWait1 12s linear infinite; }
+
+      @keyframes cellRun1 {
+        0%, 17.70% { opacity: 0; }
+        18.10%, 23.90% { opacity: 1; }
+        24.50%, 100% { opacity: 0; }
+      }
+      .cell-run-1 { animation: cellRun1 12s linear infinite; }
+
+      @keyframes cellDone1 {
+        0%, 24.30% { opacity: 0; }
+        24.90%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .cell-done-1 { animation: cellDone1 12s linear infinite; }
+
+      @keyframes carryArr1 {
+        0%, 14.20% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+        14.50%, 18.60% { stroke: #FBBF24; opacity: 1; stroke-width: 2.75; }
+        19.60%, 93.5% { stroke: #10B981; opacity: 0.8; stroke-width: 2; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+      }
+      .carry-arr-1 { animation: carryArr1 12s linear infinite; }
+
+      @keyframes tokBox1 {
+        0%, 17.60% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+        18.10%, 23.90% { fill: #122945; stroke: #38BDF8; opacity: 1; }
+        24.90%, 93.5% { fill: #0E1F35; stroke: #0EA5E9; opacity: 0.85; }
+        96.5%, 100% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+      }
+      .tok-box-1 { animation: tokBox1 12s linear infinite; }
+
+      @keyframes tokArr1 {
+        0%, 17.60% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+        18.10%, 23.90% { stroke: #38BDF8; opacity: 1; stroke-width: 2.5; }
+        24.90%, 93.5% { stroke: #0284C7; opacity: 0.65; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+      }
+      .tok-arr-1 { animation: tokArr1 12s linear infinite; }
+
+      @keyframes emitArr1 {
+        0%, 22.40% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+        23.40%, 26.40% { stroke: #34D399; opacity: 1; stroke-width: 2.5; }
+        27.40%, 93.5% { stroke: #10B981; opacity: 0.7; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+      }
+      .emit-arr-1 { animation: emitArr1 12s linear infinite; }
+
+      @keyframes hOutCard1 {
+        0%, 23.10% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+        23.90%, 26.90% { fill: #122938; stroke: #34D399; stroke-dasharray: 4 0; opacity: 1; }
+        27.90%, 93.5% { fill: #0F1D2E; stroke: #10B981; stroke-dasharray: 4 0; opacity: 1; }
+        96.5%, 100% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+      }
+      .hout-card-1 { animation: hOutCard1 12s linear infinite; }
+
+      @keyframes hOutBars1 {
+        0%, 23.30% { opacity: 0; }
+        24.40%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .hout-bars-1 { animation: hOutBars1 12s linear infinite; }
+
+      @keyframes hOutQ1 {
+        0%, 23.30% { opacity: 0.8; }
+        24.10%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.8; }
+      }
+      .hout-q-1 { animation: hOutQ1 12s linear infinite; }
+
+      @keyframes stepMsg1 {
+        0%, 14.30% { opacity: 0; }
+        14.50%, 26.80% { opacity: 1; }
+        27.00%, 100% { opacity: 0; }
+      }
+      .step-msg-1 { animation: stepMsg1 12s linear infinite; }
+
+      @keyframes slotActive1 {
+        0%, 14.30% { fill: #1E293B; stroke: #334155; }
+        14.50%, 26.80% { fill: #F59E0B; stroke: #FCD34D; }
+        27.00%, 93.5% { fill: #064E3B; stroke: #10B981; }
+        96.5%, 100% { fill: #1E293B; stroke: #334155; }
+      }
+      .slot-1 { animation: slotActive1 12s linear infinite; }
+    
+      @keyframes cellBox2 {
+        0%, 30.10% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+        30.60%, 36.40% { fill: #2A1E0C; stroke: #F59E0B; stroke-dasharray: 4 0; opacity: 1; }
+        37.40%, 93.5% { fill: #0C2220; stroke: #10B981; stroke-dasharray: 4 0; opacity: 0.96; }
+        96.5%, 100% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+      }
+      .cell-box-2 { animation: cellBox2 12s linear infinite; }
+
+      @keyframes cellWait2 {
+        0%, 30.10% { opacity: 0.85; }
+        30.60%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.85; }
+      }
+      .cell-wait-2 { animation: cellWait2 12s linear infinite; }
+
+      @keyframes cellRun2 {
+        0%, 30.20% { opacity: 0; }
+        30.60%, 36.40% { opacity: 1; }
+        37.00%, 100% { opacity: 0; }
+      }
+      .cell-run-2 { animation: cellRun2 12s linear infinite; }
+
+      @keyframes cellDone2 {
+        0%, 36.80% { opacity: 0; }
+        37.40%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .cell-done-2 { animation: cellDone2 12s linear infinite; }
+
+      @keyframes carryArr2 {
+        0%, 26.70% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+        27.00%, 31.10% { stroke: #FBBF24; opacity: 1; stroke-width: 2.75; }
+        32.10%, 93.5% { stroke: #10B981; opacity: 0.8; stroke-width: 2; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+      }
+      .carry-arr-2 { animation: carryArr2 12s linear infinite; }
+
+      @keyframes tokBox2 {
+        0%, 30.10% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+        30.60%, 36.40% { fill: #122945; stroke: #38BDF8; opacity: 1; }
+        37.40%, 93.5% { fill: #0E1F35; stroke: #0EA5E9; opacity: 0.85; }
+        96.5%, 100% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+      }
+      .tok-box-2 { animation: tokBox2 12s linear infinite; }
+
+      @keyframes tokArr2 {
+        0%, 30.10% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+        30.60%, 36.40% { stroke: #38BDF8; opacity: 1; stroke-width: 2.5; }
+        37.40%, 93.5% { stroke: #0284C7; opacity: 0.65; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+      }
+      .tok-arr-2 { animation: tokArr2 12s linear infinite; }
+
+      @keyframes emitArr2 {
+        0%, 34.90% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+        35.90%, 38.90% { stroke: #34D399; opacity: 1; stroke-width: 2.5; }
+        39.90%, 93.5% { stroke: #10B981; opacity: 0.7; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+      }
+      .emit-arr-2 { animation: emitArr2 12s linear infinite; }
+
+      @keyframes hOutCard2 {
+        0%, 35.60% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+        36.40%, 39.40% { fill: #122938; stroke: #34D399; stroke-dasharray: 4 0; opacity: 1; }
+        40.40%, 93.5% { fill: #0F1D2E; stroke: #10B981; stroke-dasharray: 4 0; opacity: 1; }
+        96.5%, 100% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+      }
+      .hout-card-2 { animation: hOutCard2 12s linear infinite; }
+
+      @keyframes hOutBars2 {
+        0%, 35.80% { opacity: 0; }
+        36.90%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .hout-bars-2 { animation: hOutBars2 12s linear infinite; }
+
+      @keyframes hOutQ2 {
+        0%, 35.80% { opacity: 0.8; }
+        36.60%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.8; }
+      }
+      .hout-q-2 { animation: hOutQ2 12s linear infinite; }
+
+      @keyframes stepMsg2 {
+        0%, 26.80% { opacity: 0; }
+        27.00%, 39.30% { opacity: 1; }
+        39.50%, 100% { opacity: 0; }
+      }
+      .step-msg-2 { animation: stepMsg2 12s linear infinite; }
+
+      @keyframes slotActive2 {
+        0%, 26.80% { fill: #1E293B; stroke: #334155; }
+        27.00%, 39.30% { fill: #F59E0B; stroke: #FCD34D; }
+        39.50%, 93.5% { fill: #064E3B; stroke: #10B981; }
+        96.5%, 100% { fill: #1E293B; stroke: #334155; }
+      }
+      .slot-2 { animation: slotActive2 12s linear infinite; }
+    
+      @keyframes cellBox3 {
+        0%, 42.60% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+        43.10%, 48.90% { fill: #2A1E0C; stroke: #F59E0B; stroke-dasharray: 4 0; opacity: 1; }
+        49.90%, 93.5% { fill: #0C2220; stroke: #10B981; stroke-dasharray: 4 0; opacity: 0.96; }
+        96.5%, 100% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+      }
+      .cell-box-3 { animation: cellBox3 12s linear infinite; }
+
+      @keyframes cellWait3 {
+        0%, 42.60% { opacity: 0.85; }
+        43.10%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.85; }
+      }
+      .cell-wait-3 { animation: cellWait3 12s linear infinite; }
+
+      @keyframes cellRun3 {
+        0%, 42.70% { opacity: 0; }
+        43.10%, 48.90% { opacity: 1; }
+        49.50%, 100% { opacity: 0; }
+      }
+      .cell-run-3 { animation: cellRun3 12s linear infinite; }
+
+      @keyframes cellDone3 {
+        0%, 49.30% { opacity: 0; }
+        49.90%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .cell-done-3 { animation: cellDone3 12s linear infinite; }
+
+      @keyframes carryArr3 {
+        0%, 39.20% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+        39.50%, 43.60% { stroke: #FBBF24; opacity: 1; stroke-width: 2.75; }
+        44.60%, 93.5% { stroke: #10B981; opacity: 0.8; stroke-width: 2; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+      }
+      .carry-arr-3 { animation: carryArr3 12s linear infinite; }
+
+      @keyframes tokBox3 {
+        0%, 42.60% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+        43.10%, 48.90% { fill: #122945; stroke: #38BDF8; opacity: 1; }
+        49.90%, 93.5% { fill: #0E1F35; stroke: #0EA5E9; opacity: 0.85; }
+        96.5%, 100% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+      }
+      .tok-box-3 { animation: tokBox3 12s linear infinite; }
+
+      @keyframes tokArr3 {
+        0%, 42.60% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+        43.10%, 48.90% { stroke: #38BDF8; opacity: 1; stroke-width: 2.5; }
+        49.90%, 93.5% { stroke: #0284C7; opacity: 0.65; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+      }
+      .tok-arr-3 { animation: tokArr3 12s linear infinite; }
+
+      @keyframes emitArr3 {
+        0%, 47.40% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+        48.40%, 51.40% { stroke: #34D399; opacity: 1; stroke-width: 2.5; }
+        52.40%, 93.5% { stroke: #10B981; opacity: 0.7; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+      }
+      .emit-arr-3 { animation: emitArr3 12s linear infinite; }
+
+      @keyframes hOutCard3 {
+        0%, 48.10% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+        48.90%, 51.90% { fill: #122938; stroke: #34D399; stroke-dasharray: 4 0; opacity: 1; }
+        52.90%, 93.5% { fill: #0F1D2E; stroke: #10B981; stroke-dasharray: 4 0; opacity: 1; }
+        96.5%, 100% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+      }
+      .hout-card-3 { animation: hOutCard3 12s linear infinite; }
+
+      @keyframes hOutBars3 {
+        0%, 48.30% { opacity: 0; }
+        49.40%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .hout-bars-3 { animation: hOutBars3 12s linear infinite; }
+
+      @keyframes hOutQ3 {
+        0%, 48.30% { opacity: 0.8; }
+        49.10%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.8; }
+      }
+      .hout-q-3 { animation: hOutQ3 12s linear infinite; }
+
+      @keyframes stepMsg3 {
+        0%, 39.30% { opacity: 0; }
+        39.50%, 51.80% { opacity: 1; }
+        52.00%, 100% { opacity: 0; }
+      }
+      .step-msg-3 { animation: stepMsg3 12s linear infinite; }
+
+      @keyframes slotActive3 {
+        0%, 39.30% { fill: #1E293B; stroke: #334155; }
+        39.50%, 51.80% { fill: #F59E0B; stroke: #FCD34D; }
+        52.00%, 93.5% { fill: #064E3B; stroke: #10B981; }
+        96.5%, 100% { fill: #1E293B; stroke: #334155; }
+      }
+      .slot-3 { animation: slotActive3 12s linear infinite; }
+    
+      @keyframes cellBox4 {
+        0%, 55.10% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+        55.60%, 61.40% { fill: #2A1E0C; stroke: #F59E0B; stroke-dasharray: 4 0; opacity: 1; }
+        62.40%, 93.5% { fill: #0C2220; stroke: #10B981; stroke-dasharray: 4 0; opacity: 0.96; }
+        96.5%, 100% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+      }
+      .cell-box-4 { animation: cellBox4 12s linear infinite; }
+
+      @keyframes cellWait4 {
+        0%, 55.10% { opacity: 0.85; }
+        55.60%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.85; }
+      }
+      .cell-wait-4 { animation: cellWait4 12s linear infinite; }
+
+      @keyframes cellRun4 {
+        0%, 55.20% { opacity: 0; }
+        55.60%, 61.40% { opacity: 1; }
+        62.00%, 100% { opacity: 0; }
+      }
+      .cell-run-4 { animation: cellRun4 12s linear infinite; }
+
+      @keyframes cellDone4 {
+        0%, 61.80% { opacity: 0; }
+        62.40%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .cell-done-4 { animation: cellDone4 12s linear infinite; }
+
+      @keyframes carryArr4 {
+        0%, 51.70% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+        52.00%, 56.10% { stroke: #FBBF24; opacity: 1; stroke-width: 2.75; }
+        57.10%, 93.5% { stroke: #10B981; opacity: 0.8; stroke-width: 2; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+      }
+      .carry-arr-4 { animation: carryArr4 12s linear infinite; }
+
+      @keyframes tokBox4 {
+        0%, 55.10% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+        55.60%, 61.40% { fill: #122945; stroke: #38BDF8; opacity: 1; }
+        62.40%, 93.5% { fill: #0E1F35; stroke: #0EA5E9; opacity: 0.85; }
+        96.5%, 100% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+      }
+      .tok-box-4 { animation: tokBox4 12s linear infinite; }
+
+      @keyframes tokArr4 {
+        0%, 55.10% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+        55.60%, 61.40% { stroke: #38BDF8; opacity: 1; stroke-width: 2.5; }
+        62.40%, 93.5% { stroke: #0284C7; opacity: 0.65; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+      }
+      .tok-arr-4 { animation: tokArr4 12s linear infinite; }
+
+      @keyframes emitArr4 {
+        0%, 59.90% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+        60.90%, 63.90% { stroke: #34D399; opacity: 1; stroke-width: 2.5; }
+        64.90%, 93.5% { stroke: #10B981; opacity: 0.7; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+      }
+      .emit-arr-4 { animation: emitArr4 12s linear infinite; }
+
+      @keyframes hOutCard4 {
+        0%, 60.60% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+        61.40%, 64.40% { fill: #122938; stroke: #34D399; stroke-dasharray: 4 0; opacity: 1; }
+        65.40%, 93.5% { fill: #0F1D2E; stroke: #10B981; stroke-dasharray: 4 0; opacity: 1; }
+        96.5%, 100% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+      }
+      .hout-card-4 { animation: hOutCard4 12s linear infinite; }
+
+      @keyframes hOutBars4 {
+        0%, 60.80% { opacity: 0; }
+        61.90%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .hout-bars-4 { animation: hOutBars4 12s linear infinite; }
+
+      @keyframes hOutQ4 {
+        0%, 60.80% { opacity: 0.8; }
+        61.60%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.8; }
+      }
+      .hout-q-4 { animation: hOutQ4 12s linear infinite; }
+
+      @keyframes stepMsg4 {
+        0%, 51.80% { opacity: 0; }
+        52.00%, 64.30% { opacity: 1; }
+        64.50%, 100% { opacity: 0; }
+      }
+      .step-msg-4 { animation: stepMsg4 12s linear infinite; }
+
+      @keyframes slotActive4 {
+        0%, 51.80% { fill: #1E293B; stroke: #334155; }
+        52.00%, 64.30% { fill: #F59E0B; stroke: #FCD34D; }
+        64.50%, 93.5% { fill: #064E3B; stroke: #10B981; }
+        96.5%, 100% { fill: #1E293B; stroke: #334155; }
+      }
+      .slot-4 { animation: slotActive4 12s linear infinite; }
+    
+      @keyframes cellBox5 {
+        0%, 67.60% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+        68.10%, 73.90% { fill: #2A1E0C; stroke: #F59E0B; stroke-dasharray: 4 0; opacity: 1; }
+        74.90%, 93.5% { fill: #0C2220; stroke: #10B981; stroke-dasharray: 4 0; opacity: 0.96; }
+        96.5%, 100% { fill: #0F172A; stroke: #243247; stroke-dasharray: 4 3; opacity: 0.45; }
+      }
+      .cell-box-5 { animation: cellBox5 12s linear infinite; }
+
+      @keyframes cellWait5 {
+        0%, 67.60% { opacity: 0.85; }
+        68.10%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.85; }
+      }
+      .cell-wait-5 { animation: cellWait5 12s linear infinite; }
+
+      @keyframes cellRun5 {
+        0%, 67.70% { opacity: 0; }
+        68.10%, 73.90% { opacity: 1; }
+        74.50%, 100% { opacity: 0; }
+      }
+      .cell-run-5 { animation: cellRun5 12s linear infinite; }
+
+      @keyframes cellDone5 {
+        0%, 74.30% { opacity: 0; }
+        74.90%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .cell-done-5 { animation: cellDone5 12s linear infinite; }
+
+      @keyframes carryArr5 {
+        0%, 64.20% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+        64.50%, 68.60% { stroke: #FBBF24; opacity: 1; stroke-width: 2.75; }
+        69.60%, 93.5% { stroke: #10B981; opacity: 0.8; stroke-width: 2; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.45; stroke-width: 1.75; }
+      }
+      .carry-arr-5 { animation: carryArr5 12s linear infinite; }
+
+      @keyframes tokBox5 {
+        0%, 67.60% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+        68.10%, 73.90% { fill: #122945; stroke: #38BDF8; opacity: 1; }
+        74.90%, 93.5% { fill: #0E1F35; stroke: #0EA5E9; opacity: 0.85; }
+        96.5%, 100% { fill: #0D1628; stroke: #1E3250; opacity: 0.45; }
+      }
+      .tok-box-5 { animation: tokBox5 12s linear infinite; }
+
+      @keyframes tokArr5 {
+        0%, 67.60% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+        68.10%, 73.90% { stroke: #38BDF8; opacity: 1; stroke-width: 2.5; }
+        74.90%, 93.5% { stroke: #0284C7; opacity: 0.65; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.35; stroke-width: 1.5; }
+      }
+      .tok-arr-5 { animation: tokArr5 12s linear infinite; }
+
+      @keyframes emitArr5 {
+        0%, 72.40% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+        73.40%, 76.40% { stroke: #34D399; opacity: 1; stroke-width: 2.5; }
+        77.40%, 93.5% { stroke: #10B981; opacity: 0.7; stroke-width: 1.75; }
+        96.5%, 100% { stroke: #1E293B; opacity: 0.25; stroke-width: 1.5; }
+      }
+      .emit-arr-5 { animation: emitArr5 12s linear infinite; }
+
+      @keyframes hOutCard5 {
+        0%, 73.10% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+        73.90%, 76.90% { fill: #122938; stroke: #34D399; stroke-dasharray: 4 0; opacity: 1; }
+        77.90%, 93.5% { fill: #0F1D2E; stroke: #10B981; stroke-dasharray: 4 0; opacity: 1; }
+        96.5%, 100% { fill: #0C1322; stroke: #1E293B; stroke-dasharray: 4 3; opacity: 0.4; }
+      }
+      .hout-card-5 { animation: hOutCard5 12s linear infinite; }
+
+      @keyframes hOutBars5 {
+        0%, 73.30% { opacity: 0; }
+        74.40%, 93.5% { opacity: 1; }
+        96.5%, 100% { opacity: 0; }
+      }
+      .hout-bars-5 { animation: hOutBars5 12s linear infinite; }
+
+      @keyframes hOutQ5 {
+        0%, 73.30% { opacity: 0.8; }
+        74.10%, 94.5% { opacity: 0; }
+        97.0%, 100% { opacity: 0.8; }
+      }
+      .hout-q-5 { animation: hOutQ5 12s linear infinite; }
+
+      @keyframes stepMsg5 {
+        0%, 64.30% { opacity: 0; }
+        64.50%, 76.80% { opacity: 1; }
+        77.00%, 100% { opacity: 0; }
+      }
+      .step-msg-5 { animation: stepMsg5 12s linear infinite; }
+
+      @keyframes slotActive5 {
+        0%, 64.30% { fill: #1E293B; stroke: #334155; }
+        64.50%, 76.80% { fill: #F59E0B; stroke: #FCD34D; }
+        77.00%, 93.5% { fill: #064E3B; stroke: #10B981; }
+        96.5%, 100% { fill: #1E293B; stroke: #334155; }
+      }
+      .slot-5 { animation: slotActive5 12s linear infinite; }
+    
+    @keyframes msgInit { 0%, 1.8% { opacity: 1; } 2.0%, 94.5% { opacity: 0; } 95.0%, 100% { opacity: 1; } }
+    .msg-init { animation: msgInit 12s linear infinite; }
+
+    @keyframes msgDone { 0%, 76.8% { opacity: 0; } 77.0%, 94.2% { opacity: 1; } 94.8%, 100% { opacity: 0; } }
+    .msg-done { animation: msgDone 12s linear infinite; }
+
+    @keyframes activeCountRun { 0%, 1.8% { opacity: 0; } 2.0%, 76.8% { opacity: 1; } 77.0%, 100% { opacity: 0; } }
+    .active-count-run { animation: activeCountRun 12s linear infinite; }
+
+    @keyframes activeCountDone { 0%, 76.8% { opacity: 0; } 77.0%, 94.2% { opacity: 1; } 94.8%, 100% { opacity: 0; } }
+    .active-count-done { animation: activeCountDone 12s linear infinite; }
+  
+  </style>
+
+  <!-- Outer Card -->
+  <rect x="1" y="1" width="918" height="444" rx="16" fill="url(#card-bg)" stroke="#1E293B" stroke-width="1.5" />
+
+  <!-- Subtle background dot grid -->
+  <g opacity="0.15" fill="#475569">
+    <circle cx="36" cy="90" r="1" /><circle cx="36" cy="138" r="1" /><circle cx="36" cy="186" r="1" /><circle cx="36" cy="234" r="1" /><circle cx="36" cy="282" r="1" /><circle cx="36" cy="330" r="1" /><circle cx="86" cy="90" r="1" /><circle cx="86" cy="138" r="1" /><circle cx="86" cy="186" r="1" /><circle cx="86" cy="234" r="1" /><circle cx="86" cy="282" r="1" /><circle cx="86" cy="330" r="1" /><circle cx="136" cy="90" r="1" /><circle cx="136" cy="138" r="1" /><circle cx="136" cy="186" r="1" /><circle cx="136" cy="234" r="1" /><circle cx="136" cy="282" r="1" /><circle cx="136" cy="330" r="1" /><circle cx="186" cy="90" r="1" /><circle cx="186" cy="138" r="1" /><circle cx="186" cy="186" r="1" /><circle cx="186" cy="234" r="1" /><circle cx="186" cy="282" r="1" /><circle cx="186" cy="330" r="1" /><circle cx="236" cy="90" r="1" /><circle cx="236" cy="138" r="1" /><circle cx="236" cy="186" r="1" /><circle cx="236" cy="234" r="1" /><circle cx="236" cy="282" r="1" /><circle cx="236" cy="330" r="1" /><circle cx="286" cy="90" r="1" /><circle cx="286" cy="138" r="1" /><circle cx="286" cy="186" r="1" /><circle cx="286" cy="234" r="1" /><circle cx="286" cy="282" r="1" /><circle cx="286" cy="330" r="1" /><circle cx="336" cy="90" r="1" /><circle cx="336" cy="138" r="1" /><circle cx="336" cy="186" r="1" /><circle cx="336" cy="234" r="1" /><circle cx="336" cy="282" r="1" /><circle cx="336" cy="330" r="1" /><circle cx="386" cy="90" r="1" /><circle cx="386" cy="138" r="1" /><circle cx="386" cy="186" r="1" /><circle cx="386" cy="234" r="1" /><circle cx="386" cy="282" r="1" /><circle cx="386" cy="330" r="1" /><circle cx="436" cy="90" r="1" /><circle cx="436" cy="138" r="1" /><circle cx="436" cy="186" r="1" /><circle cx="436" cy="234" r="1" /><circle cx="436" cy="282" r="1" /><circle cx="436" cy="330" r="1" /><circle cx="486" cy="90" r="1" /><circle cx="486" cy="138" r="1" /><circle cx="486" cy="186" r="1" /><circle cx="486" cy="234" r="1" /><circle cx="486" cy="282" r="1" /><circle cx="486" cy="330" r="1" /><circle cx="536" cy="90" r="1" /><circle cx="536" cy="138" r="1" /><circle cx="536" cy="186" r="1" /><circle cx="536" cy="234" r="1" /><circle cx="536" cy="282" r="1" /><circle cx="536" cy="330" r="1" /><circle cx="586" cy="90" r="1" /><circle cx="586" cy="138" r="1" /><circle cx="586" cy="186" r="1" /><circle cx="586" cy="234" r="1" /><circle cx="586" cy="282" r="1" /><circle cx="586" cy="330" r="1" /><circle cx="636" cy="90" r="1" /><circle cx="636" cy="138" r="1" /><circle cx="636" cy="186" r="1" /><circle cx="636" cy="234" r="1" /><circle cx="636" cy="282" r="1" /><circle cx="636" cy="330" r="1" /><circle cx="686" cy="90" r="1" /><circle cx="686" cy="138" r="1" /><circle cx="686" cy="186" r="1" /><circle cx="686" cy="234" r="1" /><circle cx="686" cy="282" r="1" /><circle cx="686" cy="330" r="1" /><circle cx="736" cy="90" r="1" /><circle cx="736" cy="138" r="1" /><circle cx="736" cy="186" r="1" /><circle cx="736" cy="234" r="1" /><circle cx="736" cy="282" r="1" /><circle cx="736" cy="330" r="1" /><circle cx="786" cy="90" r="1" /><circle cx="786" cy="138" r="1" /><circle cx="786" cy="186" r="1" /><circle cx="786" cy="234" r="1" /><circle cx="786" cy="282" r="1" /><circle cx="786" cy="330" r="1" /><circle cx="836" cy="90" r="1" /><circle cx="836" cy="138" r="1" /><circle cx="836" cy="186" r="1" /><circle cx="836" cy="234" r="1" /><circle cx="836" cy="282" r="1" /><circle cx="836" cy="330" r="1" /><circle cx="886" cy="90" r="1" /><circle cx="886" cy="138" r="1" /><circle cx="886" cy="186" r="1" /><circle cx="886" cy="234" r="1" /><circle cx="886" cy="282" r="1" /><circle cx="886" cy="330" r="1" />
+  </g>
+
+  <!-- Header -->
+  <text x="28" y="38" class="bg-title">Sequential RNN — Hidden State Passes Token-by-Token</text>
+  <text x="28" y="58" class="bg-sub">hₜ = (1 − α)hₜ₋₁ + α tanh(wₕ ⊙ hₜ₋₁ + xₜ)  ·  strict serial dependency chain</text>
+
+  <!-- Complexity Pill -->
+  <rect x="706" y="22" width="186" height="30" rx="15" fill="#2A1C0A" stroke="#D97706" stroke-width="1.2" />
+  <circle cx="722" cy="37" r="4" fill="#F59E0B" />
+  <text x="734" y="41" class="badge-txt">O(T) Serial Steps</text>
+
+  <!-- Divider -->
+  <line x1="28" y1="74" x2="892" y2="74" stroke="#1E293B" stroke-width="1" />
+
+  <!-- Row Labels (Left Gutter) -->
+  <text x="28" y="124" class="row-lbl">States</text>
+  <text x="28" y="138" class="row-sub">h₁ .. h₆</text>
+
+  <text x="28" y="314" class="row-lbl">Tokens</text>
+  <text x="28" y="328" class="row-sub">x₁ .. x₆</text>
+
+  <!-- Initial State h0 Card -->
+  <rect x="28" y="200" width="68" height="48" rx="8" fill="#131E33" stroke="#3B82F6" stroke-width="1.4" />
+  <text x="62" y="221" text-anchor="middle" class="h-lbl" fill="#93C5FD">h₀</text>
+  <text x="62" y="236" text-anchor="middle" class="row-sub" fill="#64748B">[0,0,0,0]</text>
+
+  <!-- Columns -->
+  
+      <!-- Carry arrow h_0 -> cell 1 -->
+      <line x1="96" y1="224" x2="132" y2="224" class="carry-arr-0" marker-end="url(#arr-head-amber)" />
+      <text x="114" y="211" text-anchor="middle" class="row-sub" fill="#94A3B8">h₀</text>
+      <!-- Emit arrow cell 1 -> h_1 -->
+      <line x1="180" y1="190" x2="180" y2="158" class="emit-arr-0" marker-end="url(#arr-head-green)" />
+    
+      <!-- Output state card h_1 -->
+      <rect x="136" y="98" width="88" height="56" rx="8" stroke-width="1.5" class="hout-card-0" />
+      <text x="145" y="113" class="h-lbl">h₁</text>
+      <text x="180" y="137" text-anchor="middle" class="h-q hout-q-0">?</text>
+      <g class="hout-bars-0">
+        <line x1="148" y1="135" x2="212" y2="135" stroke="#334155" stroke-width="1" />
+        <g transform="translate(152, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.691)" />
+        </g>
+      
+        <g transform="translate(167, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#FB7185" transform="scale(1, -0.604)" />
+        </g>
+      
+        <g transform="translate(182, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.462)" />
+        </g>
+      
+        <g transform="translate(197, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.664)" />
+        </g>
+      
+      </g>
+
+      <!-- Recurrence cell t=1 -->
+      <rect x="136" y="192" width="88" height="64" rx="10" stroke-width="1.75" class="cell-box-0" />
+      <text x="180" y="217" text-anchor="middle" class="cell-fn">f(h₀, x₁)</text>
+      <text x="180" y="241" text-anchor="middle" class="cell-st cell-wait-0" fill="#64748B">WAITING</text>
+      <text x="180" y="241" text-anchor="middle" class="cell-st cell-run-0" fill="#FBBF24">COMPUTING</text>
+      <text x="180" y="241" text-anchor="middle" class="cell-st cell-done-0" fill="#34D399">DONE</text>
+
+      <!-- Upward token arrow & token card -->
+      <line x1="180" y1="292" x2="180" y2="262" class="tok-arr-0" marker-end="url(#arr-head-cyan)" />
+      <rect x="136" y="294" width="88" height="42" rx="8" stroke-width="1.5" class="tok-box-0" />
+      <text x="180" y="315" text-anchor="middle" class="tok-lbl">x₁</text>
+      <text x="180" y="329" text-anchor="middle" class="tok-sub">t = 1</text>
+    
+      <!-- Carry arrow h_1 -> cell 2 -->
+      <line x1="226" y1="224" x2="256" y2="224" class="carry-arr-1" marker-end="url(#arr-head-amber)" />
+      <text x="241" y="211" text-anchor="middle" class="row-sub" fill="#94A3B8">h₁</text>
+      <!-- Emit arrow cell 2 -> h_2 -->
+      <line x1="304" y1="190" x2="304" y2="158" class="emit-arr-1" marker-end="url(#arr-head-green)" />
+    
+      <!-- Output state card h_2 -->
+      <rect x="260" y="98" width="88" height="56" rx="8" stroke-width="1.5" class="hout-card-1" />
+      <text x="269" y="113" class="h-lbl">h₂</text>
+      <text x="304" y="137" text-anchor="middle" class="h-q hout-q-1">?</text>
+      <g class="hout-bars-1">
+        <line x1="272" y1="135" x2="336" y2="135" stroke="#334155" stroke-width="1" />
+        <g transform="translate(276, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.85)" />
+        </g>
+      
+        <g transform="translate(291, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.723)" />
+        </g>
+      
+        <g transform="translate(306, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.881)" />
+        </g>
+      
+        <g transform="translate(321, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#FB7185" transform="scale(1, -0.654)" />
+        </g>
+      
+      </g>
+
+      <!-- Recurrence cell t=2 -->
+      <rect x="260" y="192" width="88" height="64" rx="10" stroke-width="1.75" class="cell-box-1" />
+      <text x="304" y="217" text-anchor="middle" class="cell-fn">f(h₁, x₂)</text>
+      <text x="304" y="241" text-anchor="middle" class="cell-st cell-wait-1" fill="#64748B">WAITING</text>
+      <text x="304" y="241" text-anchor="middle" class="cell-st cell-run-1" fill="#FBBF24">COMPUTING</text>
+      <text x="304" y="241" text-anchor="middle" class="cell-st cell-done-1" fill="#34D399">DONE</text>
+
+      <!-- Upward token arrow & token card -->
+      <line x1="304" y1="292" x2="304" y2="262" class="tok-arr-1" marker-end="url(#arr-head-cyan)" />
+      <rect x="260" y="294" width="88" height="42" rx="8" stroke-width="1.5" class="tok-box-1" />
+      <text x="304" y="315" text-anchor="middle" class="tok-lbl">x₂</text>
+      <text x="304" y="329" text-anchor="middle" class="tok-sub">t = 2</text>
+    
+      <!-- Carry arrow h_2 -> cell 3 -->
+      <line x1="350" y1="224" x2="380" y2="224" class="carry-arr-2" marker-end="url(#arr-head-amber)" />
+      <text x="365" y="211" text-anchor="middle" class="row-sub" fill="#94A3B8">h₂</text>
+      <!-- Emit arrow cell 3 -> h_3 -->
+      <line x1="428" y1="190" x2="428" y2="158" class="emit-arr-2" marker-end="url(#arr-head-green)" />
+    
+      <!-- Output state card h_3 -->
+      <rect x="384" y="98" width="88" height="56" rx="8" stroke-width="1.5" class="hout-card-2" />
+      <text x="393" y="113" class="h-lbl">h₃</text>
+      <text x="428" y="137" text-anchor="middle" class="h-q hout-q-2">?</text>
+      <g class="hout-bars-2">
+        <line x1="396" y1="135" x2="460" y2="135" stroke="#334155" stroke-width="1" />
+        <g transform="translate(400, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.27)" />
+        </g>
+      
+        <g transform="translate(415, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#FB7185" transform="scale(1, -0.121)" />
+        </g>
+      
+        <g transform="translate(430, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.258)" />
+        </g>
+      
+        <g transform="translate(445, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.727)" />
+        </g>
+      
+      </g>
+
+      <!-- Recurrence cell t=3 -->
+      <rect x="384" y="192" width="88" height="64" rx="10" stroke-width="1.75" class="cell-box-2" />
+      <text x="428" y="217" text-anchor="middle" class="cell-fn">f(h₂, x₃)</text>
+      <text x="428" y="241" text-anchor="middle" class="cell-st cell-wait-2" fill="#64748B">WAITING</text>
+      <text x="428" y="241" text-anchor="middle" class="cell-st cell-run-2" fill="#FBBF24">COMPUTING</text>
+      <text x="428" y="241" text-anchor="middle" class="cell-st cell-done-2" fill="#34D399">DONE</text>
+
+      <!-- Upward token arrow & token card -->
+      <line x1="428" y1="292" x2="428" y2="262" class="tok-arr-2" marker-end="url(#arr-head-cyan)" />
+      <rect x="384" y="294" width="88" height="42" rx="8" stroke-width="1.5" class="tok-box-2" />
+      <text x="428" y="315" text-anchor="middle" class="tok-lbl">x₃</text>
+      <text x="428" y="329" text-anchor="middle" class="tok-sub">t = 3</text>
+    
+      <!-- Carry arrow h_3 -> cell 4 -->
+      <line x1="474" y1="224" x2="504" y2="224" class="carry-arr-3" marker-end="url(#arr-head-amber)" />
+      <text x="489" y="211" text-anchor="middle" class="row-sub" fill="#94A3B8">h₃</text>
+      <!-- Emit arrow cell 4 -> h_4 -->
+      <line x1="552" y1="190" x2="552" y2="158" class="emit-arr-3" marker-end="url(#arr-head-green)" />
+    
+      <!-- Output state card h_4 -->
+      <rect x="508" y="98" width="88" height="56" rx="8" stroke-width="1.5" class="hout-card-3" />
+      <text x="517" y="113" class="h-lbl">h₄</text>
+      <text x="552" y="137" text-anchor="middle" class="h-q hout-q-3">?</text>
+      <g class="hout-bars-3">
+        <line x1="520" y1="135" x2="584" y2="135" stroke="#334155" stroke-width="1" />
+        <g transform="translate(524, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.766)" />
+        </g>
+      
+        <g transform="translate(539, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#FB7185" transform="scale(1, -0.482)" />
+        </g>
+      
+        <g transform="translate(554, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.681)" />
+        </g>
+      
+        <g transform="translate(569, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.04)" />
+        </g>
+      
+      </g>
+
+      <!-- Recurrence cell t=4 -->
+      <rect x="508" y="192" width="88" height="64" rx="10" stroke-width="1.75" class="cell-box-3" />
+      <text x="552" y="217" text-anchor="middle" class="cell-fn">f(h₃, x₄)</text>
+      <text x="552" y="241" text-anchor="middle" class="cell-st cell-wait-3" fill="#64748B">WAITING</text>
+      <text x="552" y="241" text-anchor="middle" class="cell-st cell-run-3" fill="#FBBF24">COMPUTING</text>
+      <text x="552" y="241" text-anchor="middle" class="cell-st cell-done-3" fill="#34D399">DONE</text>
+
+      <!-- Upward token arrow & token card -->
+      <line x1="552" y1="292" x2="552" y2="262" class="tok-arr-3" marker-end="url(#arr-head-cyan)" />
+      <rect x="508" y="294" width="88" height="42" rx="8" stroke-width="1.5" class="tok-box-3" />
+      <text x="552" y="315" text-anchor="middle" class="tok-lbl">x₄</text>
+      <text x="552" y="329" text-anchor="middle" class="tok-sub">t = 4</text>
+    
+      <!-- Carry arrow h_4 -> cell 5 -->
+      <line x1="598" y1="224" x2="628" y2="224" class="carry-arr-4" marker-end="url(#arr-head-amber)" />
+      <text x="613" y="211" text-anchor="middle" class="row-sub" fill="#94A3B8">h₄</text>
+      <!-- Emit arrow cell 5 -> h_5 -->
+      <line x1="676" y1="190" x2="676" y2="158" class="emit-arr-4" marker-end="url(#arr-head-green)" />
+    
+      <!-- Output state card h_5 -->
+      <rect x="632" y="98" width="88" height="56" rx="8" stroke-width="1.5" class="hout-card-4" />
+      <text x="641" y="113" class="h-lbl">h₅</text>
+      <text x="676" y="137" text-anchor="middle" class="h-q hout-q-4">?</text>
+      <g class="hout-bars-4">
+        <line x1="644" y1="135" x2="708" y2="135" stroke="#334155" stroke-width="1" />
+        <g transform="translate(648, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.289)" />
+        </g>
+      
+        <g transform="translate(663, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.742)" />
+        </g>
+      
+        <g transform="translate(678, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.262)" />
+        </g>
+      
+        <g transform="translate(693, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#FB7185" transform="scale(1, -0.644)" />
+        </g>
+      
+      </g>
+
+      <!-- Recurrence cell t=5 -->
+      <rect x="632" y="192" width="88" height="64" rx="10" stroke-width="1.75" class="cell-box-4" />
+      <text x="676" y="217" text-anchor="middle" class="cell-fn">f(h₄, x₅)</text>
+      <text x="676" y="241" text-anchor="middle" class="cell-st cell-wait-4" fill="#64748B">WAITING</text>
+      <text x="676" y="241" text-anchor="middle" class="cell-st cell-run-4" fill="#FBBF24">COMPUTING</text>
+      <text x="676" y="241" text-anchor="middle" class="cell-st cell-done-4" fill="#34D399">DONE</text>
+
+      <!-- Upward token arrow & token card -->
+      <line x1="676" y1="292" x2="676" y2="262" class="tok-arr-4" marker-end="url(#arr-head-cyan)" />
+      <rect x="632" y="294" width="88" height="42" rx="8" stroke-width="1.5" class="tok-box-4" />
+      <text x="676" y="315" text-anchor="middle" class="tok-lbl">x₅</text>
+      <text x="676" y="329" text-anchor="middle" class="tok-sub">t = 5</text>
+    
+      <!-- Carry arrow h_5 -> cell 6 -->
+      <line x1="722" y1="224" x2="752" y2="224" class="carry-arr-5" marker-end="url(#arr-head-amber)" />
+      <text x="737" y="211" text-anchor="middle" class="row-sub" fill="#94A3B8">h₅</text>
+      <!-- Emit arrow cell 6 -> h_6 -->
+      <line x1="800" y1="190" x2="800" y2="158" class="emit-arr-5" marker-end="url(#arr-head-green)" />
+    
+      <!-- Output state card h_6 -->
+      <rect x="756" y="98" width="88" height="56" rx="8" stroke-width="1.5" class="hout-card-5" />
+      <text x="765" y="113" class="h-lbl">h₆</text>
+      <text x="800" y="137" text-anchor="middle" class="h-q hout-q-5">?</text>
+      <g class="hout-bars-5">
+        <line x1="768" y1="135" x2="832" y2="135" stroke="#334155" stroke-width="1" />
+        <g transform="translate(772, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.67)" />
+        </g>
+      
+        <g transform="translate(787, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#FB7185" transform="scale(1, -0.628)" />
+        </g>
+      
+        <g transform="translate(802, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.763)" />
+        </g>
+      
+        <g transform="translate(817, 135)">
+          <rect x="0" y="-14" width="11" height="14" rx="1.5" fill="#38BDF8" transform="scale(1, 0.627)" />
+        </g>
+      
+      </g>
+
+      <!-- Recurrence cell t=6 -->
+      <rect x="756" y="192" width="88" height="64" rx="10" stroke-width="1.75" class="cell-box-5" />
+      <text x="800" y="217" text-anchor="middle" class="cell-fn">f(h₅, x₆)</text>
+      <text x="800" y="241" text-anchor="middle" class="cell-st cell-wait-5" fill="#64748B">WAITING</text>
+      <text x="800" y="241" text-anchor="middle" class="cell-st cell-run-5" fill="#FBBF24">COMPUTING</text>
+      <text x="800" y="241" text-anchor="middle" class="cell-st cell-done-5" fill="#34D399">DONE</text>
+
+      <!-- Upward token arrow & token card -->
+      <line x1="800" y1="292" x2="800" y2="262" class="tok-arr-5" marker-end="url(#arr-head-cyan)" />
+      <rect x="756" y="294" width="88" height="42" rx="8" stroke-width="1.5" class="tok-box-5" />
+      <text x="800" y="315" text-anchor="middle" class="tok-lbl">x₆</text>
+      <text x="800" y="329" text-anchor="middle" class="tok-sub">t = 6</text>
+    
+
+  <!-- Traveling Hidden-State Packet (glides across carry arrows, absorbs cleanly into each cell) -->
+  <g class="state-packet">
+    <circle cx="0" cy="0" r="14" fill="url(#amber-glow)" />
+    <circle cx="0" cy="0" r="8.5" fill="#F59E0B" stroke="#FEF3C7" stroke-width="1.5" />
+    <text x="0" y="3.5" text-anchor="middle" font-family="'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="800" fill="#0B1020">h</text>
+  </g>
+
+  <!-- Bottom Telemetry Bar -->
+  <rect x="28" y="362" width="864" height="60" rx="10" fill="#0D1526" stroke="#1E293B" stroke-width="1.2" />
+
+  <!-- Live Step Readout -->
+  <text x="46" y="388" class="status-txt msg-init" fill="#94A3B8">Starting from h₀ = 0 — tokens must be processed one-by-one...</text>
+      <text x="46" y="388" class="status-txt step-msg-0">
+        <tspan fill="#FBBF24" font-weight="700">Step 1/6:</tspan>
+        <tspan fill="#E2E8F0"> h₁ = f(h₀, x₁)  </tspan>
+        <tspan fill="#64748B">(5 tokens stalled)</tspan>
+      </text>
+    
+      <text x="46" y="388" class="status-txt step-msg-1">
+        <tspan fill="#FBBF24" font-weight="700">Step 2/6:</tspan>
+        <tspan fill="#E2E8F0"> h₂ = f(h₁, x₂)  </tspan>
+        <tspan fill="#64748B">(4 tokens stalled)</tspan>
+      </text>
+    
+      <text x="46" y="388" class="status-txt step-msg-2">
+        <tspan fill="#FBBF24" font-weight="700">Step 3/6:</tspan>
+        <tspan fill="#E2E8F0"> h₃ = f(h₂, x₃)  </tspan>
+        <tspan fill="#64748B">(3 tokens stalled)</tspan>
+      </text>
+    
+      <text x="46" y="388" class="status-txt step-msg-3">
+        <tspan fill="#FBBF24" font-weight="700">Step 4/6:</tspan>
+        <tspan fill="#E2E8F0"> h₄ = f(h₃, x₄)  </tspan>
+        <tspan fill="#64748B">(2 tokens stalled)</tspan>
+      </text>
+    
+      <text x="46" y="388" class="status-txt step-msg-4">
+        <tspan fill="#FBBF24" font-weight="700">Step 5/6:</tspan>
+        <tspan fill="#E2E8F0"> h₅ = f(h₄, x₅)  </tspan>
+        <tspan fill="#64748B">(1 token stalled)</tspan>
+      </text>
+    
+      <text x="46" y="388" class="status-txt step-msg-5">
+        <tspan fill="#FBBF24" font-weight="700">Step 6/6:</tspan>
+        <tspan fill="#E2E8F0"> h₆ = f(h₅, x₆)  </tspan>
+        <tspan fill="#64748B">(final token)</tspan>
+      </text>
+    
+    <text x="46" y="388" class="status-txt msg-done">
+      <tspan fill="#34D399" font-weight="700">Finished:</tspan>
+      <tspan fill="#E2E8F0"> 6 serial steps required (no parallelism across time)</tspan>
+    </text>
+  
+
+  <!-- Legend micro-chips -->
+  <g transform="translate(46, 411)">
+    <circle cx="4" cy="-3.5" r="3.5" fill="#F59E0B" />
+    <text x="13" y="-1" class="legend-txt">active cell</text>
+    <circle cx="98" cy="-3.5" r="3.5" fill="#10B981" />
+    <text x="107" y="-1" class="legend-txt">computed</text>
+  </g>
+
+  <!-- Active Parallelism Meter -->
+  <line x1="600" y1="372" x2="600" y2="412" stroke="#1E293B" stroke-width="1" />
+  <text x="616" y="396" class="meter-lbl active-count-run">Active: 1 / 6</text>
+  <text x="616" y="396" class="meter-lbl active-count-done" fill="#34D399">Done:  6 / 6</text>
+  <text x="616" y="396" class="meter-lbl msg-init" fill="#64748B">Active: 0 / 6</text>
+  <rect x="746" y="383" width="15" height="18" rx="3" stroke-width="1.2" class="slot-0" /><rect x="767" y="383" width="15" height="18" rx="3" stroke-width="1.2" class="slot-1" /><rect x="788" y="383" width="15" height="18" rx="3" stroke-width="1.2" class="slot-2" /><rect x="809" y="383" width="15" height="18" rx="3" stroke-width="1.2" class="slot-3" /><rect x="830" y="383" width="15" height="18" rx="3" stroke-width="1.2" class="slot-4" /><rect x="851" y="383" width="15" height="18" rx="3" stroke-width="1.2" class="slot-5" />
+</svg>
