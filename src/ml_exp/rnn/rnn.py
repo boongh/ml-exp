@@ -62,28 +62,28 @@ class RNN(Module, ABC):
     def _state_catch_up(self, x: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
         pass
 
+    def _generation_step(
+        self, x: torch.Tensor, state: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        logits, state, _ = self(x, state)
+        return logits[:, -1, :], state
+
     def generate(
         self,
         x: torch.Tensor,
         state: torch.Tensor,
         max_token: int,
     ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Sample new tokens and return the state before the last sampled token."""
         self._check_size(x, state)
         if max_token <= 0:
             return x.new_empty((x.size(0), 0)), state
-        logits, state, _ = self(x, state)
         ids = []
-        id_next = torch.multinomial(
-            F.softmax(logits[:, -1, :], dim=-1), num_samples=1
-        )
-        ids.append(id_next.squeeze(-1))
-        for _ in range(max_token - 1):
-            logits, state, _ = self(id_next, state)
-            id_next = torch.multinomial(
-                F.softmax(logits[:, -1, :], dim=-1), num_samples=1
-            )
-            ids.append(id_next.squeeze(-1))
-        return torch.stack(ids, dim=-1), state
+        for _ in range(max_token):
+            logits, state = self._generation_step(x, state)
+            x = torch.multinomial(F.softmax(logits, dim=-1), num_samples=1)
+            ids.append(x)
+        return torch.cat(ids, dim=1), state
 
 
 class RNNLangModelHyperparam(Enum):

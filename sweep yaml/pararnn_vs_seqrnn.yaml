@@ -31,11 +31,11 @@ parameters:
         value: 6
 
     batch_size:
-        value: 16
+        value: 12
     block_size:
-        values: [256, 512, 1024, 2048, 4096]
+        values: [1024, 2048, 4096, 8192]
     learning_rate:
-        values: [0.0001, 0.0003]
+        values: [0.0001]
     dropout:
         values: [0.2, 0.4]
 
@@ -49,7 +49,7 @@ parameters:
     # Inverse: optimizer steps = ceil(tokens / (batch_size * block_size)).
     # Extra final-batch targets are masked if this inverse is not an integer.
     training_tokens:
-        value: 7680000
+        value: 15360000
     # 50 mid/end evaluations at the same token milestones for this grid.
     eval_every_tokens:
         value: 153600

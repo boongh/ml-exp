@@ -40,7 +40,9 @@ def resolve_delta_h(h, x, h0, linearize):
     # return r
 
 
-def solve_h_para(h_0, x, linearize, *, max_iter=3, min_delta=1e-5) -> torch.Tensor:
+def solve_h_para(
+    h_0, x, linearize=naive_linearizer, *, max_iter=3, min_delta=1e-5
+) -> torch.Tensor:
     """Use linearize(h, x) -> (rnn_f(h, x), Jacobian diagonal), both [T, H]."""
     # steps = []
     h = h_0.new_zeros((x.shape[0], *h_0.shape))
