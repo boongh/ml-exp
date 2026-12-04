@@ -118,7 +118,6 @@ class _LeakyTanhRNN(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
 
         self.dropout = torch.nn.Dropout(p=dropout_p)
 
-    @torch.compile
     def _solve_layer_seq(
         self,
         state_layer: Tensor,
