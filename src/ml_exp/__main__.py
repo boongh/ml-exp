@@ -26,7 +26,7 @@ CONFIG = {
     "weight_decay": 0.01,
     "seed": 1337,
     "warmup_steps": 5,
-    "epochs": 5000,
+    "epochs": 500,
     "log_interval": 100,
     "data_source": "./data/data.txt",
     "train_fraction": 0.9,
@@ -149,5 +149,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
-    # pararnn_vs_seqrnn_main()
+    # main()
+    pararnn_vs_seqrnn_main()
