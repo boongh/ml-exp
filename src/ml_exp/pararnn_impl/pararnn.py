@@ -79,117 +79,8 @@ class ParaSolveFunction(torch.autograd.Function):
         return grad_h0, grad_x, None, None, None, *grad_params
 
 
-class ParallelRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
-    """A parallelized RNN that computes the recurrence and its Jacobian diagonal in one pass."""
-
-    def __init__(
-        self,
-        *args,
-        layer_count: int = 1,
-        hidden_size: int = 4,
-        vocab_embedding_size: int = 4,
-        dropout_p: float = 0.1,
-        max_iter: int = 5,
-        min_delta_iter: int = 2,
-        **kwargs,
-    ):
-        super().__init__(*args, **kwargs)
-
-        self.layer_count = layer_count
-        self.hidden_size = hidden_size
-        self.vocab_embedding_size = vocab_embedding_size
-        self.linearize = torch.nn.ModuleList(
-            [
-                LeakyTanhLinearize(self.hidden_size, self.state_size)
-                for _ in range(layer_count)
-            ]
-        )
-
-        self.x_proj = torch.nn.ModuleList(
-            [
-                torch.nn.Linear(self.hidden_size, self.state_size)
-                for _ in range(layer_count)
-            ]
-        )
-
-        self.embedder_proj = torch.nn.Embedding(self.vocab_size, self.hidden_size)
-
-        self.mlp = torch.nn.Linear(self.state_size, self.hidden_size)
-
-        self.lm_head = torch.nn.Linear(self.hidden_size, self.vocab_size, bias=False)
-
-        self.max_iter = max_iter
-        self.min_delta_iter = min_delta_iter
-
-        self.dropout = torch.nn.Dropout(p=dropout_p)
-
-    def _run_layers(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
-        # x size is (batch, seq)
-        # state size is (batch, layer_count, state_size)
-        projected_x = self.embedder_proj(x).transpose(0, 1)
-        # size is (batch, seq, vocab_embedding_size)
-        state = state.transpose(0, 1)  # (layer_count, batch, state_size)
-
-        final_state = []
-        for layeri, layer_h0 in enumerate(self.linearize):
-            state_layer = state[layeri]  # size is (batch, state_size)
-            layer_h = ParaSolveFunction.apply(
-                state_layer,
-                self.x_proj[layeri](projected_x),
-                layer_h0,
-                self.max_iter,
-                self.min_delta_iter,
-                *layer_h0.parameters(),
-            )
-            assert isinstance(layer_h, Tensor)
-            # layer_h size is (seq, batch, state_size)
-            projected_x = projected_x + self.mlp(self.dropout(layer_h))
-            final_state.append(layer_h[-1] if layer_h.shape[0] > 0 else state_layer)
-
-        projected_x = projected_x.transpose(0, 1)
-        final_state = torch.stack(final_state).transpose(0, 1)
-        # (batch, layer_count, state_size)
-        return projected_x, final_state
-
-    def _do_forward(
-        self, x: Tensor, state: Tensor, targets: Tensor | None
-    ) -> tuple[Tensor, Tensor, Tensor | None]:
-        # x size is (batch, seq)
-        # state size is (batch, layer_count, state_size)
-        # targets size is (batch, seq, vocab_embedding_size)
-
-        projected_x, final_state = self._run_layers(x, state)
-        # (batch, layer_count, state_size)
-        logitsout = self.lm_head(projected_x)  # (batch, seq, vocab_size)
-
-        if targets is not None:
-            B, T, C = logitsout.shape
-            logits_flat = logitsout.view(B * T, C)
-            targets_flat = targets.view(B * T)
-            loss = F.cross_entropy(logits_flat, targets_flat)
-        else:
-            loss = None
-
-        return logitsout, final_state, loss
-
-    def _state_catch_up(self, x: Tensor, state: Tensor) -> Tensor:
-        # x size is (batch, seq)
-        # state size is (batch, layer_count, state_size)
-
-        _, final_state = self._run_layers(x, state)
-
-        return final_state
-
-    def newstate(self, batch: int, device: str) -> Tensor:
-        return torch.zeros(batch, self.layer_count, self.state_size, device=device)
-
-    def copy_scaled_to_fixed_p(self, var: ParallelRNNHyperParam, pcount: int) -> Self:
-        """Return a new model instance scaled along `var` to match `pcount`."""
-        raise NotImplementedError
-
-
-class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
-    """A sequential RNN equivalent to ParallelRNN_Leaky_Tanh."""
+class _LeakyTanhRNN(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
+    """Leaky-tanh RNN layers and sequential generation shared by both models."""
 
     def __init__(
         self,
@@ -247,7 +138,7 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         # solve_h_seq returns (seq, batch, state_size)
         return solve_h_seq(state_layer, x_proj_seq, step).transpose(0, 1)
 
-    def _run_layers(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
+    def _run_layers_seq(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
         # x size is (batch, seq)
         # state size is (batch, layer_count, state_size)
         projected_x = self.embedder_proj(x)
@@ -270,6 +161,12 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
         final_state = torch.stack(final_state).transpose(0, 1)
         # (batch, layer_count, state_size)
         return projected_x, final_state
+
+    _run_layers = _run_layers_seq
+
+    def _generation_step(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
+        projected_x, state = self._run_layers_seq(x, state)
+        return self.lm_head(projected_x[:, -1, :]), state
 
     def _do_forward(
         self, x: Tensor, state: Tensor, targets: Tensor | None
@@ -297,3 +194,54 @@ class SeqRNN_Leaky_Tanh(RNN, BaseExperimentalModel[ParallelRNNHyperParam]):
 
     def newstate(self, batch: int, device: str) -> Tensor:
         return torch.zeros(batch, self.layer_count, self.state_size, device=device)
+
+
+class SeqRNN_Leaky_Tanh(_LeakyTanhRNN):
+    """A sequential RNN equivalent to ParallelRNN_Leaky_Tanh."""
+
+
+class ParallelRNN_Leaky_Tanh(_LeakyTanhRNN):
+    """A parallelized RNN that computes the recurrence and its Jacobian diagonal in one pass."""
+
+    def __init__(
+        self,
+        *args,
+        layer_count: int = 1,
+        hidden_size: int = 4,
+        vocab_embedding_size: int = 4,
+        dropout_p: float = 0.1,
+        max_iter: int = 3,
+        min_delta_iter: int = 2,
+        **kwargs,
+    ):
+        super().__init__(
+            *args,
+            layer_count=layer_count,
+            hidden_size=hidden_size,
+            vocab_embedding_size=vocab_embedding_size,
+            dropout_p=dropout_p,
+            **kwargs,
+        )
+        self.max_iter = max_iter
+        self.min_delta_iter = min_delta_iter
+
+    def _run_layers(self, x: Tensor, state: Tensor) -> tuple[Tensor, Tensor]:
+        projected_x = self.embedder_proj(x).transpose(0, 1)  # (seq, batch, hidden_size)
+        state = state.transpose(0, 1)  # (layer_count, batch, state_size)
+
+        final_state = []
+        for layeri, layer in enumerate(self.linearize):
+            state_layer = state[layeri]
+            layer_h = ParaSolveFunction.apply(
+                state_layer,
+                self.x_proj[layeri](projected_x),
+                layer,
+                self.max_iter,
+                self.min_delta_iter,
+                *layer.parameters(),
+            )
+            assert isinstance(layer_h, Tensor)
+            projected_x = projected_x + self.mlp(self.dropout(layer_h))
+            final_state.append(layer_h[-1] if layer_h.shape[0] > 0 else state_layer)
+
+        return projected_x.transpose(0, 1), torch.stack(final_state).transpose(0, 1)

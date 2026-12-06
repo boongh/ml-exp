@@ -1,7 +1,7 @@
 # Register: .venv/bin/wandb sweep --project ml-exp 'sweep yaml/pararnn_vs_seqrnn.yaml'
 # Train:    .venv/bin/wandb agent <entity>/ml-exp/<sweep-id>
-# Full grid: 72 runs. No early termination: every run receives the same tokens.
-program: ml_exp
+# Full grid: 400 runs (80 configs x 5 seeds). No early termination: every run receives the same tokens.
+program: ml_exp.experiments.pararnn_vs_seqrnn
 name: pararnn-vs-seqrnn-leaky-tanh
 method: grid
 
@@ -22,7 +22,7 @@ parameters:
     # Parallel and sequential leaky-tanh RNNs share identical layer shapes
     # and parameter counts for each configuration.
     state_size:
-        values: [256, 512, 1024]
+        values: [512, 1024]
     hidden_size:
         value: 256
     vocab_embedding_size:
@@ -31,16 +31,16 @@ parameters:
         value: 6
 
     batch_size:
-        value: 16
+        value: 12
     block_size:
-        values: [256, 512, 1024, 2048, 4096]
+        values: [1024, 2048, 4096, 8192]
     learning_rate:
-        values: [0.0001, 0.0003, 0.001]
+        values: [0.0001]
     dropout:
-        values: [0.1, 0.2, 0.4, 0.6]
+        values: [0.2, 0.4]
 
     seed:
-        value: 1337
+        values: [1337, 1338, 1339, 1340, 1341]
     weight_decay:
         value: 0.01
     warmup_steps:
@@ -49,7 +49,7 @@ parameters:
     # Inverse: optimizer steps = ceil(tokens / (batch_size * block_size)).
     # Extra final-batch targets are masked if this inverse is not an integer.
     training_tokens:
-        value: 7680000
+        value: 15360000
     # 50 mid/end evaluations at the same token milestones for this grid.
     eval_every_tokens:
         value: 153600

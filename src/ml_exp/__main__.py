@@ -15,10 +15,10 @@ from .experiments.transformer_vs_rnn import (
 )
 
 CONFIG = {
-    "state_size": 512,
-    "hidden_size": 256,
-    "vocab_embedding_size": 192,
-    "layer_count": 12,
+    "state_size": 128,
+    "hidden_size": 64,
+    "vocab_embedding_size": 48,
+    "layer_count": 6,
     "batch_size": 32,
     "block_size": 256,
     "learning_rate": 1e-4,
@@ -26,7 +26,7 @@ CONFIG = {
     "weight_decay": 0.01,
     "seed": 1337,
     "warmup_steps": 5,
-    "epochs": 5000,
+    "epochs": 500,
     "log_interval": 100,
     "data_source": "./data/data.txt",
     "train_fraction": 0.9,
@@ -149,5 +149,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
-    # pararnn_vs_seqrnn_main()
+    # main()
+    pararnn_vs_seqrnn_main()
